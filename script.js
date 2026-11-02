@@ -369,36 +369,54 @@ window.addEventListener('popstate', (e) => {
     switchTab('home', false);
   }
 });
-
 // ==========================================
-// Community Comments System
+// Community Comments System (Firebase Firestore)
 // ==========================================
 
+const db = firebase.firestore();
+
+// कमेंट्स लाइव लोड करना (Realtime Sync)
 window.loadLiveComments = function() {
   const container = document.getElementById('commentsList');
   if (!container) return;
 
-  const comments = JSON.parse(localStorage.getItem('vajra_community_comments') || '[]');
+  container.innerHTML = '<p style="color: #64748b; font-size: 13px; text-align: center;">कमेंट्स लोड हो रहे हैं...</p>';
 
-  if (comments.length === 0) {
-    container.innerHTML = '<p style="color: #64748b; font-size: 13px; text-align: center;">अभी कोई कमेंट नहीं है। पहले व्यक्ति बनें जो अपनी राय लिखे!</p>';
-    return;
-  }
+  // Firestore से सीधे ताज़ा 50 कमेंट्स रियल-टाइम में लाना
+  db.collection('community_comments')
+    .orderBy('timestamp', 'desc')
+    .limit(50)
+    .onSnapshot((snapshot) => {
+      if (snapshot.empty) {
+        container.innerHTML = '<p style="color: #64748b; font-size: 13px; text-align: center;">अभी कोई कमेंट नहीं है। पहले व्यक्ति बनें जो अपनी राय लिखे!</p>';
+        return;
+      }
 
-  container.innerHTML = comments.map(c => `
-    <div style="background: #0f172a; border: 1px solid #1e293b; border-radius: 8px; padding: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.2);">
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-        <span style="font-weight: 600; color: #38bdf8; font-size: 14px;">${c.name}</span>
-        <span style="color: #64748b; font-size: 11px;">${c.time}</span>
-      </div>
-      <p style="color: #e2e8f0; font-size: 13px; line-height: 1.4; margin: 0; word-break: break-word;">${c.text}</p>
-    </div>
-  `).join('');
+      let html = '';
+      snapshot.forEach((doc) => {
+        const c = doc.data();
+        html += `
+          <div style="background: #0f172a; border: 1px solid #1e293b; border-radius: 8px; padding: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.2);">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+              <span style="font-weight: 600; color: #38bdf8; font-size: 14px;">${c.name}</span>
+              <span style="color: #64748b; font-size: 11px;">${c.time || ''}</span>
+            </div>
+            <p style="color: #e2e8f0; font-size: 13px; line-height: 1.4; margin: 0; word-break: break-word;">${c.text}</p>
+          </div>
+        `;
+      });
+      container.innerHTML = html;
+    }, (error) => {
+      console.error("Firestore Error: ", error);
+      container.innerHTML = '<p style="color: #ef4444; font-size: 13px; text-align: center;">कमेंट्स लोड करने में समस्या आई।</p>';
+    });
 };
 
+// नया कमेंट Firebase में सेव करना
 window.postNewComment = function() {
   const nameInput = document.getElementById('commenterName');
   const textInput = document.getElementById('commentText');
+  const postBtn = document.getElementById('postCommentBtn');
 
   const name = nameInput?.value.trim();
   const text = textInput?.value.trim();
@@ -408,20 +426,34 @@ window.postNewComment = function() {
     return;
   }
 
+  if (postBtn) {
+    postBtn.disabled = true;
+    postBtn.innerText = 'पोस्ट हो रहा है...';
+  }
+
   const now = new Date();
   const timeString = now.toLocaleDateString('hi-IN', { day: 'numeric', month: 'short' }) + ', ' + now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
-  const newComment = {
+  // Firestore डेटाबेस में सेव करना
+  db.collection('community_comments').add({
     name: name,
     text: text,
-    time: timeString
-  };
-
-  const comments = JSON.parse(localStorage.getItem('vajra_community_comments') || '[]');
-  comments.unshift(newComment);
-  localStorage.setItem('vajra_community_comments', JSON.stringify(comments));
-
-  textInput.value = '';
-  loadLiveComments();
+    time: timeString,
+    timestamp: firebase.firestore.FieldValue.serverTimestamp()
+  })
+  .then(() => {
+    textInput.value = '';
+    if (postBtn) {
+      postBtn.disabled = false;
+      postBtn.innerText = '✍️ Post Comment';
+    }
+  })
+  .catch((error) => {
+    console.error("कमेंट सेव नहीं हुआ: ", error);
+    alert('कमेंट पोस्ट नहीं हो सका, कृपया दोबारा प्रयास करें।');
+    if (postBtn) {
+      postBtn.disabled = false;
+      postBtn.innerText = '✍️ Post Comment';
+    }
+  });
 };
-
