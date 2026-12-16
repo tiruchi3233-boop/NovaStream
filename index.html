@@ -170,6 +170,55 @@
     width: 100% !important;
     box-sizing: border-box !important;
   }
+  /* मोबाइल में स्क्रीन दाईं-बाईं तरफ़ न खिंचे */
+  html, body {
+    overflow-x: hidden !important;
+    max-width: 100vw !important;
+    width: 100% !important;
+  }
+
+  header {
+    width: 100% !important;
+    max-width: 100vw !important;
+    box-sizing: border-box !important;
+    overflow: visible !important;
+  }
+
+  #searchInput {
+    font-size: 16px !important;
+    min-width: 0 !important;
+  }
+
+  /* केवल मोबाइल स्क्रीन के लिए सर्च बॉक्स का सही नाप */
+  @media (max-width: 600px) {
+    header {
+      padding: 12px 12px !important;
+    }
+
+    .search-container.active {
+      position: static !important;
+      width: 175px !important;
+      max-width: 50vw !important;
+      padding: 5px 10px !important;
+      box-sizing: border-box !important;
+      animation: none !important;
+    }
+
+    #searchInput,
+    #searchInput:focus {
+      width: 100% !important;
+      max-width: 100% !important;
+      padding: 4px 6px !important;
+      box-sizing: border-box !important;
+    }
+
+    .search-dropdown {
+      width: 260px !important;
+      max-width: 85vw !important;
+      right: 10px !important;
+      box-sizing: border-box !important;
+    }
+  }
 
   /* हमेशा स्क्रीन के नीचे चिपका रहेगा */
   #bottomNav {
