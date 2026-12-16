@@ -158,6 +158,19 @@
     </div>
     <!-- फ्लिपकार्ट जैसा स्क्रीन पर फिक्स बॉटम बार -->
 <style>
+      html, body {
+    min-height: 100vh !important;
+    display: flex !important;
+    flex-direction: column !important;
+    box-sizing: border-box !important;
+  }
+
+  footer {
+    margin-top: auto !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
   /* हमेशा स्क्रीन के नीचे चिपका रहेगा */
   #bottomNav {
     position: fixed !important;
