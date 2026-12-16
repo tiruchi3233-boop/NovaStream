@@ -852,3 +852,15 @@ body {
   padding-bottom: 25px !important;
   box-sizing: border-box !important;
 }
+/* फुटर को हमेशा स्क्रीन के सबसे नीचे रखने के लिए */
+html, body {
+  min-height: 100vh !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+footer {
+  margin-top: auto !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
