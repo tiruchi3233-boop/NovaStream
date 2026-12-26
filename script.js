@@ -1,357 +1,436 @@
 import { loadBooks } from './books.js';
 
-// पेज लोड होते ही बुक्स लोड करें
+// ==========================================
+// 0. Core Helpers (Safe DOM, Toast, Lazy Firestore)
+// ==========================================
+let cachedDb = null;
+let unsubscribeComments = null;
+let lastCommentPostedAt = 0;
+let toastTimer = null;
+
+const COMMENT_COOLDOWN_MS = 10_000; // 10 सेकंड का स्पैम प्रोटेक्शन
+
+function getDb() {
+  if (cachedDb) return cachedDb;
+  if (window.firebase && typeof window.firebase.firestore === 'function') {
+    try {
+      cachedDb = window.firebase.firestore();
+      return cachedDb;
+    } catch (err) {
+      console.error('[Firestore] Init failed:', err);
+    }
+  }
+  return null;
+}
+
+function showFeedback(message, durationMs = 3500) {
+  let el = document.getElementById('appToast');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'appToast';
+    el.setAttribute('role', 'status');
+    el.setAttribute('aria-live', 'polite');
+    el.style.cssText = `
+      position: fixed; bottom: 72px; left: 50%; transform: translateX(-50%);
+      background: #1e293b; color: #f8fafc; border: 1px solid #38bdf8;
+      padding: 10px 16px; border-radius: 8px; font-size: 13px;
+      max-width: 90vw; text-align: center; z-index: 2000;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+    `;
+    document.body.appendChild(el);
+  }
+  el.textContent = message;
+  el.classList.remove('is-hidden');
+  el.style.display = 'block';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    el.classList.add('is-hidden');
+    el.style.display = 'none';
+  }, durationMs);
+}
+
+// पुरानी (style.display) और नई (.is-hidden) दोनों HTML के साथ 100% कम्पैटिबल
+function setVisible(el, visible, displayMode = 'block') {
+  if (!el) return;
+  if (visible) {
+    el.classList.remove('is-hidden');
+    el.style.display = displayMode;
+  } else {
+    el.classList.add('is-hidden');
+    el.style.display = 'none';
+  }
+}
+
+function debounce(fn, delayMs) {
+  let timer;
+  return (...args) => {
+    clearTimeout(timer);
+    timer = setTimeout(() => fn(...args), delayMs);
+  };
+}
+
+function isSafeHttpUrl(rawUrl) {
+  try {
+    const parsed = new URL(rawUrl, window.location.origin);
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
+// पेज लोड होते ही बुक्स सुरक्षित तरीके से लोड करें
 document.addEventListener('DOMContentLoaded', () => {
-  loadBooks();
+  try {
+    Promise.resolve(loadBooks()).catch((err) => {
+      console.error('[Books] Failed to load:', err);
+      showFeedback('किताबें लोड करने में समस्या आई। कृपया पेज रीफ्रेश करें।');
+    });
+  } catch (err) {
+    console.error('[Books] Sync load error:', err);
+  }
 });
 
 // ==========================================
-// 1. PDF Modal Functions (Global बनाए गए हैं)
+// 1. PDF Modal Functions (CSP-safe & Memory-safe)
 // ==========================================
-window.openPdfModal = function(url) {
+window.openPdfModal = function (url) {
+  if (!isSafeHttpUrl(url)) {
+    showFeedback('अमान्य PDF लिंक।');
+    return;
+  }
+
   let modal = document.getElementById('pdf-modal');
   if (!modal) {
     modal = document.createElement('div');
     modal.id = 'pdf-modal';
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
+    modal.setAttribute('aria-label', 'PDF Reader');
     modal.style.cssText = `
-      position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-      background: rgba(0,0,0,0.85); display: flex; justify-content: center;
-      align-items: center; z-index: 9999; padding: 10px; box-sizing: border-box;
+      position: fixed; inset: 0; width: 100%; height: 100%;
+      background: rgba(0,0,0,0.9); display: flex; justify-content: center;
+      align-items: center; z-index: 1200; padding: 10px; box-sizing: border-box;
     `;
-    modal.innerHTML = `
-      <div style="position: relative; width: 100%; max-width: 800px; height: 90vh; background: #1a1a1a; border-radius: 12px; overflow: hidden; display: flex; flex-direction: column;">
-        <button onclick="closePdfModal()" style="position: absolute; top: 10px; right: 15px; background: #ff4757; color: white; border: none; padding: 6px 12px; border-radius: 20px; cursor: pointer; font-weight: bold; z-index: 10000;">✕ Close</button>
-        <iframe id="pdf-frame" src="" width="100%" height="100%" style="border: none; margin-top: 40px;"></iframe>
-      </div>
+
+    const card = document.createElement('div');
+    card.style.cssText = `
+      position: relative; width: 100%; max-width: 800px; height: 90vh;
+      background: #1a1a1a; border-radius: 12px; overflow: hidden;
+      display: flex; flex-direction: column;
     `;
+
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.textContent = '✕ Close';
+    closeBtn.style.cssText = `
+      position: absolute; top: 10px; right: 15px; background: #ff4757;
+      color: #fff; border: none; padding: 6px 12px; border-radius: 20px;
+      cursor: pointer; font-weight: bold; z-index: 10;
+    `;
+    closeBtn.addEventListener('click', () => window.closePdfModal());
+
+    const iframe = document.createElement('iframe');
+    iframe.id = 'pdf-frame';
+    iframe.title = 'PDF Viewer';
+    iframe.referrerPolicy = 'no-referrer';
+    iframe.style.cssText = 'border: none; width: 100%; height: 100%; margin-top: 44px;';
+
+    card.append(closeBtn, iframe);
+    modal.appendChild(card);
     document.body.appendChild(modal);
   }
-  
+
   const embedUrl = `https://docs.google.com/gview?embedded=true&url=${encodeURIComponent(url)}`;
-  document.getElementById('pdf-frame').src = embedUrl;
-  modal.style.display = 'flex';
+  const frame = document.getElementById('pdf-frame');
+  if (frame) frame.src = embedUrl;
+  setVisible(modal, true, 'flex');
+  document.body.style.overflow = 'hidden';
 };
 
-window.closePdfModal = function() {
+window.closePdfModal = function () {
   const modal = document.getElementById('pdf-modal');
-  if (modal) {
-    modal.style.display = 'none';
-    document.getElementById('pdf-frame').src = '';
-  }
+  const frame = document.getElementById('pdf-frame');
+  if (frame) frame.src = 'about:blank';
+  if (modal) setVisible(modal, false);
+  document.body.style.overflow = '';
 };
 
 // ==========================================
-// 2. Legal Notices & Policies (Global बनाए गए हैं)
+// 2. Legal Notices & Policies
 // ==========================================
-const legalData = {
+const legalData = Object.freeze({
   privacy: {
-    title: "Privacy Policy",
-    content: `
-      <p>Welcome to our platform. Your privacy is important to us.</p>
-      <h3>1. Information Collection</h3>
-      <p>We do not collect personal identity information from users browsing our public content.</p>
-      <h3>2. Content & Embedded Files</h3>
-      <p>Our platform hosts and embeds downloadable and viewable digital resources (PDFs, media) strictly for educational and streaming purposes.</p>
-      <h3>3. Cookies & Analytics</h3>
-      <p>We may use basic browser storage/cookies to enhance user interface controls and stream delivery performance.</p>
-      <h3>4. Contact Us</h3>
-      <p>If you have any queries regarding this Privacy Policy, please email us directly through the Contact Us link.</p>
-    `
+    title: 'Privacy Policy',
+    sections: [
+      { text: 'Welcome to our platform. Your privacy is important to us.' },
+      { heading: '1. Information Collection', text: 'We do not collect personal identity information from users browsing our public content.' },
+      { heading: '2. Content & Embedded Files', text: 'Our platform hosts and embeds downloadable and viewable digital resources (PDFs, media) strictly for educational and streaming purposes.' },
+      { heading: '3. Cookies & Analytics', text: 'We may use basic browser storage/cookies to enhance user interface controls and stream delivery performance.' },
+      { heading: '4. Contact Us', text: 'If you have any queries regarding this Privacy Policy, please email us directly through the Contact Us link.' }
+    ]
   },
   terms: {
-    title: "Terms of Use",
-    content: `
-      <p>By accessing and using this website, you agree to comply with the following terms:</p>
-      <h3>1. Content Usage</h3>
-      <p>All content made available on this website is intended solely for personal, non-commercial media viewing and reading.</p>
-      <h3>2. Copyright & Intellectual Property</h3>
-      <p>We respect intellectual property rights. Books and media served are intended to comply with fair-use guidelines or public domain availability.</p>
-      <h3>3. Disclaimer of Liability</h3>
-      <p>We provide services on an "AS IS" basis. We are not liable for any third-party link redirections or network connectivity issues during downloads/streaming.</p>
-      <h3>4. Platform Updates</h3>
-      <p>We reserve the right to modify services, terms, and features at any time without prior individual notice.</p>
-    `
+    title: 'Terms of Use',
+    sections: [
+      { text: 'By accessing and using this website, you agree to comply with the following terms:' },
+      { heading: '1. Content Usage', text: 'All content made available on this website is intended solely for personal, non-commercial media viewing and reading.' },
+      { heading: '2. Copyright & Intellectual Property', text: 'We respect intellectual property rights. Books and media served are intended to comply with fair-use guidelines or public domain availability.' },
+      { heading: '3. Disclaimer of Liability', text: 'We provide services on an "AS IS" basis. We are not liable for any third-party link redirections or network connectivity issues during downloads/streaming.' },
+      { heading: '4. Platform Updates', text: 'We reserve the right to modify services, terms, and features at any time without prior individual notice.' }
+    ]
   }
-};
+});
 
-window.openLegalModal = function(type) {
+window.openLegalModal = function (type) {
   const modal = document.getElementById('legal-modal');
   const title = document.getElementById('legal-title');
   const content = document.getElementById('legal-content');
+  const data = legalData[type];
+  if (!modal || !title || !content || !data) return;
 
-  if (modal && legalData[type]) {
-    title.innerText = legalData[type].title;
-    content.innerHTML = legalData[type].content;
-    modal.style.display = 'flex';
-  }
+  title.textContent = data.title;
+  content.replaceChildren();
+
+  data.sections.forEach((sec) => {
+    if (sec.heading) {
+      const h3 = document.createElement('h3');
+      h3.textContent = sec.heading;
+      content.appendChild(h3);
+    }
+    const p = document.createElement('p');
+    p.textContent = sec.text;
+    content.appendChild(p);
+  });
+
+  setVisible(modal, true, 'flex');
 };
 
-window.closeLegalModal = function() {
-  const modal = document.getElementById('legal-modal');
-  if (modal) {
-    modal.style.display = 'none';
-  }
+window.closeLegalModal = function () {
+  setVisible(document.getElementById('legal-modal'), false);
 };
 
 // ==========================================
-// 3. Movies और Books दोनों के लिए ड्रॉपडाउन लाइव सर्च
+// 3. Consolidated Expandable & Live Search (Debounced + XSS-Safe)
 // ==========================================
-const searchInput = document.getElementById('searchInput');
-const searchDropdown = document.getElementById('searchDropdown');
+function initSearch() {
+  const triggerBtn = document.getElementById('searchTriggerBtn');
+  const container = document.getElementById('searchContainer');
+  const input = document.getElementById('searchInput');
+  const clearBtn = document.getElementById('clearSearchBtn');
+  const dropdown = document.getElementById('searchDropdown');
 
-if (searchInput && searchDropdown) {
-  searchInput.addEventListener('input', function(e) {
-    const query = e.target.value.toLowerCase().trim();
+  if (!input || !dropdown) return;
 
-    if (query === '') {
-      searchDropdown.style.display = 'none';
-      searchDropdown.innerHTML = '';
+  const hideDropdown = () => {
+    setVisible(dropdown, false);
+    dropdown.replaceChildren();
+  };
+
+  const runSearch = debounce(() => {
+    const rawValue = input.value;
+    const query = rawValue.toLowerCase().trim();
+
+    if (!query) {
+      hideDropdown();
       return;
     }
 
-    searchDropdown.innerHTML = '';
-    let matchesFound = 0;
+    const fragment = document.createDocumentFragment();
     const seenTitles = new Set();
+    let matchesFound = 0;
 
-    const allCards = document.querySelectorAll('.book-card, .movie-card, #movies-container > div, #books-container > div, #all-books-grid > div, #all-movies-grid > div, #allMoviesModal .movie-card');
+    const allCards = document.querySelectorAll(
+      '.book-card, .movie-card, #movies-container > div, #books-container > div, #all-books-grid > div, #all-movies-grid > div, #allMoviesModal .movie-card'
+    );
 
-    allCards.forEach(card => {
+    allCards.forEach((card) => {
       const titleEl = card.querySelector('.movie-title, .book-title, h3, h4');
-      const titleText = titleEl ? titleEl.innerText.trim() : '';
+      const titleText = titleEl ? titleEl.textContent.trim() : '';
+      const normalized = titleText.toLowerCase();
 
-      if (titleText.toLowerCase().includes(query) && !seenTitles.has(titleText.toLowerCase())) {
-        seenTitles.add(titleText.toLowerCase());
-        matchesFound++;
+      if (!titleText || !normalized.includes(query) || seenTitles.has(normalized)) return;
 
-        const img = card.querySelector('img');
-        const imgSrc = img ? img.src : '';
-        const btn = card.querySelector('button');
-        const link = card.querySelector('a');
+      seenTitles.add(normalized);
+      matchesFound++;
 
-        const item = document.createElement('div');
-        item.style.cssText = `
-          display: flex;
-          align-items: center;
-          gap: 10px;
-          padding: 8px;
-          border-bottom: 1px solid #1e293b;
-          cursor: pointer;
-        `;
-        item.onmouseover = () => item.style.backgroundColor = '#1e293b';
-        item.onmouseout = () => item.style.backgroundColor = 'transparent';
+      const img = card.querySelector('img');
+      const imgSrc = img && isSafeHttpUrl(img.src) ? img.src : '';
+      const btn = card.querySelector('button');
+      const link = card.querySelector('a');
 
-        item.innerHTML = `
-          ${imgSrc ? `<img src="${imgSrc}" style="width: 35px; height: 50px; object-fit: cover; border-radius: 4px;">` : ''}
-          <div style="flex: 1; text-align: left;">
-            <div style="color: #fff; font-size: 13px; font-weight: 500;">${titleText}</div>
-            <span style="color: #38bdf8; font-size: 11px;">Watch / Read Now</span>
-          </div>
-        `;
+      const item = document.createElement('div');
+      item.setAttribute('role', 'option');
+      item.style.cssText = `
+        display: flex; align-items: center; gap: 10px;
+        padding: 8px; border-bottom: 1px solid #1e293b; cursor: pointer;
+      `;
+      item.addEventListener('mouseenter', () => { item.style.backgroundColor = '#1e293b'; });
+      item.addEventListener('mouseleave', () => { item.style.backgroundColor = 'transparent'; });
 
-        item.addEventListener('click', () => {
-          if (btn) {
-            btn.click();
-          } else if (link && link.href) {
-            window.open(link.href, '_blank');
-          }
-          searchDropdown.style.display = 'none';
-        });
-
-        searchDropdown.appendChild(item);
+      if (imgSrc) {
+        const thumb = document.createElement('img');
+        thumb.src = imgSrc;
+        thumb.alt = titleText;
+        thumb.loading = 'lazy';
+        thumb.style.cssText = 'width: 35px; height: 50px; object-fit: cover; border-radius: 4px;';
+        item.appendChild(thumb);
       }
+
+      const info = document.createElement('div');
+      info.style.cssText = 'flex: 1; text-align: left;';
+
+      const titleDiv = document.createElement('div');
+      titleDiv.textContent = titleText;
+      titleDiv.style.cssText = 'color: #fff; font-size: 13px; font-weight: 500;';
+
+      const subtitle = document.createElement('span');
+      subtitle.textContent = 'Watch / Read Now';
+      subtitle.style.cssText = 'color: #38bdf8; font-size: 11px;';
+
+      info.append(titleDiv, subtitle);
+      item.appendChild(info);
+
+      item.addEventListener('click', () => {
+        if (btn) {
+          btn.click();
+        } else if (link && isSafeHttpUrl(link.href)) {
+          window.open(link.href, '_blank', 'noopener,noreferrer');
+        }
+        hideDropdown();
+      });
+
+      fragment.appendChild(item);
     });
 
     if (matchesFound === 0) {
-      searchDropdown.innerHTML = `
-        <div style="padding: 12px; text-align: center; color: #94a3b8; font-size: 13px;">
-          ❌ No results found for "<b>${e.target.value}</b>"
-        </div>
-      `;
+      const empty = document.createElement('div');
+      empty.style.cssText = 'padding: 12px; text-align: center; color: #94a3b8; font-size: 13px;';
+      empty.append('❌ No results found for "');
+      const bold = document.createElement('b');
+      bold.textContent = rawValue.trim();
+      empty.append(bold, '"');
+      fragment.appendChild(empty);
     }
 
-    searchDropdown.style.display = 'block';
+    dropdown.replaceChildren(fragment);
+    setVisible(dropdown, true, 'block');
+  }, 150);
+
+  input.addEventListener('input', () => {
+    if (clearBtn) {
+      clearBtn.style.display = input.value.length > 0 ? 'block' : 'none';
+    }
+    runSearch();
   });
+
+  if (triggerBtn && container) {
+    triggerBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      container.classList.add('active');
+      triggerBtn.style.display = 'none';
+      input.focus();
+    });
+  }
+
+  if (clearBtn) {
+    clearBtn.addEventListener('click', () => {
+      input.value = '';
+      clearBtn.style.display = 'none';
+      hideDropdown();
+      input.focus();
+    });
+  }
 
   document.addEventListener('click', (e) => {
-    if (!searchInput.contains(e.target) && !searchDropdown.contains(e.target)) {
-      searchDropdown.style.display = 'none';
-    }
-  });
-}
+    const insideSearch = container?.contains(e.target) || input.contains(e.target);
+    const insideDropdown = dropdown.contains(e.target);
 
-// ==========================================
-// Expandable Search Bar Logic
-// ==========================================
-const searchTriggerBtn = document.getElementById('searchTriggerBtn');
-const searchContainer = document.getElementById('searchContainer');
-const searchInputEl = document.getElementById('searchInput'); 
-const clearSearchBtn = document.getElementById('clearSearchBtn');
-const searchDropdownEl = document.getElementById('searchDropdown');
-
-// 1. आइकॉन पर क्लिक करने पर सर्च बॉक्स खोलना
-if (searchTriggerBtn && searchContainer) {
-  searchTriggerBtn.addEventListener('click', (e) => {
-    e.stopPropagation();
-    searchContainer.classList.add('active');
-    searchInputEl.focus(); 
-    searchTriggerBtn.style.display = 'none'; 
-  });
-}
-
-// 2. जब कुछ टाइप हो, तो Clear (X) बटन दिखाना
-if (searchInputEl && clearSearchBtn) {
-  searchInputEl.addEventListener('input', () => {
-    if (searchInputEl.value.length > 0) {
-      clearSearchBtn.style.display = 'block';
-    } else {
-      clearSearchBtn.style.display = 'none';
-    }
-  });
-}
-
-// 3. Clear (X) बटन पर क्लिक करने पर टेक्स्ट डिलीट करना
-if (clearSearchBtn) {
-  clearSearchBtn.addEventListener('click', () => {
-    searchInputEl.value = ''; 
-    clearSearchBtn.style.display = 'none'; 
-    searchInputEl.focus(); 
-    
-    if (searchDropdownEl) {
-       searchDropdownEl.style.display = 'none';
-       searchDropdownEl.innerHTML = '';
-    }
-  });
-}
-
-// 4. सर्च बॉक्स के बाहर कहीं भी क्लिक करने पर उसे बंद करना
-document.addEventListener('click', (e) => {
-  if (searchContainer && searchTriggerBtn) {
-    if (!searchContainer.contains(e.target) && !searchDropdownEl.contains(e.target)) {
-      searchContainer.classList.remove('active');
-      searchTriggerBtn.style.display = 'block'; 
-    }
-  }
-});
-
-document.addEventListener("DOMContentLoaded", () => {
-  const menuToggle = document.getElementById("menu-toggle");
-  const navMenu = document.querySelector(".nav-menu");
-
-  if (!menuToggle || !navMenu) return;
-
-  const mobileStyles = document.createElement("style");
-  mobileStyles.innerHTML = `
-      @media (max-width: 768px) {
-          .nav-menu:not(.mobile-active) {
-              display: none !important;
-          }
-          
-          .nav-menu.mobile-active {
-              display: flex !important;
-              flex-direction: column !important;
-              position: fixed !important;
-              top: 0 !important;
-              left: 0 !important;
-              width: 65% !important;
-              height: 100vh !important;
-              background-color: #0a0a0f !important;
-              padding: 80px 20px 30px !important;
-              gap: 25px !important;
-              box-shadow: 10px 0px 30px rgba(0,0,0,0.8) !important;
-              z-index: 9999 !important;
-          }
-          
-          .nav-menu.mobile-active a {
-              font-size: 16px !important;
-              display: block !important;
-              padding-bottom: 15px !important;
-              border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
-              width: 100% !important;
-              color: #ffffff !important;
-              text-decoration: none !important;
-          }
+    if (!insideSearch && !insideDropdown) {
+      hideDropdown();
+      if (container && triggerBtn) {
+        container.classList.remove('active');
+        triggerBtn.style.display = 'block';
       }
-  `;
-  document.head.appendChild(mobileStyles);
-
-  menuToggle.addEventListener("change", (e) => {
-      e.target.checked 
-          ? navMenu.classList.add("mobile-active") 
-          : navMenu.classList.remove("mobile-active");
+    }
   });
+}
 
-  navMenu.querySelectorAll("a").forEach(link => {
-      link.addEventListener("click", () => {
-          menuToggle.checked = false;
-          navMenu.classList.remove("mobile-active");
-      });
-  });
-});
+initSearch();
 
-// --- Books Modal Open/Close Logic ---
-document.addEventListener('click', function (e) {
+// ==========================================
+// 4. Books Modal Open / Close (Defined Once)
+// ==========================================
+window.openBooksModal = function () {
+  const modal = document.getElementById('booksModal');
+  if (!modal) return;
+  setVisible(modal, true, 'block');
+  document.body.style.overflow = 'hidden';
+};
+
+window.closeBooksModal = function () {
+  const modal = document.getElementById('booksModal');
+  if (!modal) return;
+  setVisible(modal, false);
+  document.body.style.overflow = '';
+};
+
+document.addEventListener('click', (e) => {
   if (e.target.closest('#openBooksBtn')) {
-    const modal = document.getElementById('booksModal');
-    if (modal) {
-      modal.style.display = 'block';
-      document.body.style.overflow = 'hidden';
-    }
+    window.openBooksModal();
   }
-
-  window.closeBooksModal = function() {
-    const modal = document.getElementById('booksModal');
-    if (modal) {
-      modal.style.display = 'none';
-      document.body.style.overflow = 'auto';
-    }
-  };
 });
-// ==========================================
-// Bottom Navigation (6 Tabs) & Community System
-// ==========================================
 
-window.switchTab = function(tabName, pushToHistory = true) {
+// ==========================================
+// 5. Bottom Navigation (6 Tabs) & History
+// ==========================================
+function detachCommentsListener() {
+  if (typeof unsubscribeComments === 'function') {
+    unsubscribeComments();
+    unsubscribeComments = null;
+  }
+}
+
+window.switchTab = function (tabName, pushToHistory = true) {
   const tabs = ['home', 'movies', 'books', 'games', 'shopping', 'community'];
   const buttons = document.querySelectorAll('#bottomNav .nav-tab-btn');
 
-  // 1. एक्टिव टैब का नीला रंग
   buttons.forEach((btn, index) => {
-    if (tabs[index] === tabName) {
-      btn.classList.add('active');
-    } else {
-      btn.classList.remove('active');
-    }
+    const btnTab = btn.dataset.arg || tabs[index];
+    btn.classList.toggle('active', btnTab === tabName);
   });
 
-  // 2. एलिमेंट्स
   const heroSection = document.querySelector('.hero-section');
   const moviesSection = document.getElementById('movies-container')?.closest('.section');
   const booksSection = document.getElementById('books-container')?.closest('.section');
   const gamesSection = document.getElementById('games-section');
+  const shoppingSection = document.getElementById('shopping-section');
   const communitySection = document.getElementById('community-section');
   const topBackBtn = document.getElementById('topBackBtn');
 
-  // 3. टैब के अनुसार दिखाना / छिपाना
+  if (tabName !== 'community') {
+    detachCommentsListener();
+  }
+
   if (tabName === 'home') {
-    if (heroSection) heroSection.style.display = 'flex';
-    if (moviesSection) moviesSection.style.display = 'block';
-    if (booksSection) booksSection.style.display = 'block';
-    if (gamesSection) gamesSection.style.display = 'block';
-    if (communitySection) communitySection.style.display = 'none';
-    if (topBackBtn) topBackBtn.style.display = 'none';
+    setVisible(heroSection, true, 'flex');
+    setVisible(moviesSection, true, 'block');
+    setVisible(booksSection, true, 'block');
+    setVisible(gamesSection, true, 'block');
+    setVisible(shoppingSection, false);
+    setVisible(communitySection, false);
+    setVisible(topBackBtn, false);
   } else {
-    if (heroSection) heroSection.style.display = 'none';
-    if (moviesSection) moviesSection.style.display = (tabName === 'movies') ? 'block' : 'none';
-    if (booksSection) booksSection.style.display = (tabName === 'books') ? 'block' : 'none';
-    if (gamesSection) gamesSection.style.display = (tabName === 'games') ? 'block' : 'none';
-    
-    if (communitySection) {
-      communitySection.style.display = (tabName === 'community') ? 'block' : 'none';
-      if (tabName === 'community') {
-        loadLiveComments();
-      }
+    setVisible(heroSection, false);
+    setVisible(moviesSection, tabName === 'movies', 'block');
+    setVisible(booksSection, tabName === 'books', 'block');
+    setVisible(gamesSection, tabName === 'games', 'block');
+    setVisible(shoppingSection, tabName === 'shopping', 'block');
+    setVisible(communitySection, tabName === 'community', 'block');
+    setVisible(topBackBtn, true, 'inline-block');
+
+    if (tabName === 'community') {
+      window.loadLiveComments();
     }
-    if (topBackBtn) topBackBtn.style.display = 'inline-block';
   }
 
   if (pushToHistory) {
@@ -361,99 +440,145 @@ window.switchTab = function(tabName, pushToHistory = true) {
   window.scrollTo({ top: 0, behavior: 'instant' });
 };
 
-// फ़ोन का बैक बटन
 window.addEventListener('popstate', (e) => {
-  if (e.state && e.state.activeTab) {
-    switchTab(e.state.activeTab, false);
-  } else {
-    switchTab('home', false);
-  }
+  const targetTab = e.state?.activeTab || 'home';
+  window.switchTab(targetTab, false);
 });
-// ==========================================
-// Community Comments System (Firebase Firestore)
-// ==========================================
 
-const db = firebase.firestore();
+// ==========================================
+// 6. Community Comments (XSS-Safe + Leak-Free Firestore)
+// ==========================================
+function renderCommentCard(data) {
+  const card = document.createElement('div');
+  card.style.cssText = `
+    background: #0f172a; border: 1px solid #1e293b; border-radius: 8px;
+    padding: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+  `;
 
-// कमेंट्स लाइव लोड करना (Realtime Sync)
-window.loadLiveComments = function() {
+  const header = document.createElement('div');
+  header.style.cssText = 'display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; gap: 8px;';
+
+  const nameSpan = document.createElement('span');
+  nameSpan.textContent = String(data.name || 'Anonymous').slice(0, 60);
+  nameSpan.style.cssText = 'font-weight: 600; color: #38bdf8; font-size: 14px;';
+
+  const timeSpan = document.createElement('span');
+  timeSpan.textContent = String(data.time || '').slice(0, 40);
+  timeSpan.style.cssText = 'color: #64748b; font-size: 11px;';
+
+  const bodyP = document.createElement('p');
+  bodyP.textContent = String(data.text || '').slice(0, 1000);
+  bodyP.style.cssText = 'color: #e2e8f0; font-size: 13px; line-height: 1.4; margin: 0; word-break: break-word; white-space: pre-wrap;';
+
+  header.append(nameSpan, timeSpan);
+  card.append(header, bodyP);
+  return card;
+}
+
+function renderStatusMessage(container, text, color = '#64748b') {
+  const p = document.createElement('p');
+  p.textContent = text;
+  p.style.cssText = `color: ${color}; font-size: 13px; text-align: center;`;
+  container.replaceChildren(p);
+}
+
+window.loadLiveComments = function () {
   const container = document.getElementById('commentsList');
   if (!container) return;
 
-  container.innerHTML = '<p style="color: #64748b; font-size: 13px; text-align: center;">कमेंट्स लोड हो रहे हैं...</p>';
+  const db = getDb();
+  if (!db) {
+    renderStatusMessage(container, 'डेटाबेस से कनेक्शन नहीं हो पाया। कृपया नेटवर्क जाँचें।', '#ef4444');
+    return;
+  }
 
-  // Firestore से सीधे ताज़ा 50 कमेंट्स रियल-टाइम में लाना
-  db.collection('community_comments')
+  // पुराना लिसनर पहले बंद करें ताकि डुप्लीकेट रीड न हों
+  detachCommentsListener();
+  renderStatusMessage(container, 'कमेंट्स लोड हो रहे हैं...');
+
+  unsubscribeComments = db
+    .collection('community_comments')
     .orderBy('timestamp', 'desc')
     .limit(50)
-    .onSnapshot((snapshot) => {
-      if (snapshot.empty) {
-        container.innerHTML = '<p style="color: #64748b; font-size: 13px; text-align: center;">अभी कोई कमेंट नहीं है। पहले व्यक्ति बनें जो अपनी राय लिखे!</p>';
-        return;
-      }
+    .onSnapshot(
+      (snapshot) => {
+        if (snapshot.empty) {
+          renderStatusMessage(container, 'अभी कोई कमेंट नहीं है। पहले व्यक्ति बनें जो अपनी राय लिखे!');
+          return;
+        }
 
-      let html = '';
-      snapshot.forEach((doc) => {
-        const c = doc.data();
-        html += `
-          <div style="background: #0f172a; border: 1px solid #1e293b; border-radius: 8px; padding: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.2);">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
-              <span style="font-weight: 600; color: #38bdf8; font-size: 14px;">${c.name}</span>
-              <span style="color: #64748b; font-size: 11px;">${c.time || ''}</span>
-            </div>
-            <p style="color: #e2e8f0; font-size: 13px; line-height: 1.4; margin: 0; word-break: break-word;">${c.text}</p>
-          </div>
-        `;
-      });
-      container.innerHTML = html;
-    }, (error) => {
-      console.error("Firestore Error: ", error);
-      container.innerHTML = '<p style="color: #ef4444; font-size: 13px; text-align: center;">कमेंट्स लोड करने में समस्या आई।</p>';
-    });
+        const fragment = document.createDocumentFragment();
+        snapshot.forEach((doc) => {
+          fragment.appendChild(renderCommentCard(doc.data() || {}));
+        });
+        container.replaceChildren(fragment);
+      },
+      (error) => {
+        console.error('[Firestore] Comments error:', error);
+        renderStatusMessage(container, 'कमेंट्स लोड करने में समस्या आई।', '#ef4444');
+      }
+    );
 };
 
-// नया कमेंट Firebase में सेव करना
-window.postNewComment = function() {
+window.postNewComment = async function () {
   const nameInput = document.getElementById('commenterName');
   const textInput = document.getElementById('commentText');
   const postBtn = document.getElementById('postCommentBtn');
 
-  const name = nameInput?.value.trim();
-  const text = textInput?.value.trim();
+  const name = nameInput?.value.trim() || '';
+  const text = textInput?.value.trim() || '';
 
   if (!name || !text) {
-    alert('कृपया अपना नाम और संदेश दोनों लिखें!');
+    showFeedback('कृपया अपना नाम और संदेश दोनों लिखें!');
+    return;
+  }
+
+  if (name.length > 60 || text.length > 1000) {
+    showFeedback('नाम 60 अक्षरों और संदेश 1000 अक्षरों से छोटा होना चाहिए।');
+    return;
+  }
+
+  const nowMs = Date.now();
+  if (nowMs - lastCommentPostedAt < COMMENT_COOLDOWN_MS) {
+    const waitSec = Math.ceil((COMMENT_COOLDOWN_MS - (nowMs - lastCommentPostedAt)) / 1000);
+    showFeedback(`कृपया अगला कमेंट करने से पहले ${waitSec} सेकंड प्रतीक्षा करें।`);
+    return;
+  }
+
+  const db = getDb();
+  if (!db) {
+    showFeedback('नेटवर्क या डेटाबेस उपलब्ध नहीं है। कृपया दोबारा प्रयास करें।');
     return;
   }
 
   if (postBtn) {
     postBtn.disabled = true;
-    postBtn.innerText = 'पोस्ट हो रहा है...';
+    postBtn.textContent = 'पोस्ट हो रहा है...';
   }
 
   const now = new Date();
-  const timeString = now.toLocaleDateString('hi-IN', { day: 'numeric', month: 'short' }) + ', ' + now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const timeString =
+    now.toLocaleDateString('hi-IN', { day: 'numeric', month: 'short' }) +
+    ', ' +
+    now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
-  // Firestore डेटाबेस में सेव करना
-  db.collection('community_comments').add({
-    name: name,
-    text: text,
-    time: timeString,
-    timestamp: firebase.firestore.FieldValue.serverTimestamp()
-  })
-  .then(() => {
-    textInput.value = '';
+  try {
+    await db.collection('community_comments').add({
+      name,
+      text,
+      time: timeString,
+      timestamp: window.firebase.firestore.FieldValue.serverTimestamp()
+    });
+    lastCommentPostedAt = Date.now();
+    if (textInput) textInput.value = '';
+    showFeedback('आपका कमेंट पोस्ट हो गया!');
+  } catch (error) {
+    console.error('[Firestore] Save failed:', error);
+    showFeedback('कमेंट पोस्ट नहीं हो सका, कृपया दोबारा प्रयास करें।');
+  } finally {
     if (postBtn) {
       postBtn.disabled = false;
-      postBtn.innerText = '✍️ Post Comment';
+      postBtn.textContent = '✍️ Post Comment';
     }
-  })
-  .catch((error) => {
-    console.error("कमेंट सेव नहीं हुआ: ", error);
-    alert('कमेंट पोस्ट नहीं हो सका, कृपया दोबारा प्रयास करें।');
-    if (postBtn) {
-      postBtn.disabled = false;
-      postBtn.innerText = '✍️ Post Comment';
-    }
-  });
+  }
 };
