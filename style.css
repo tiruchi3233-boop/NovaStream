@@ -1,361 +1,528 @@
+/* ==========================================
+   VajranovA — Production Stylesheet (Unified)
+   Zero syntax errors, zero !important wars,
+   strict z-index scale & mobile-first layout
+   ========================================== */
+
+:root {
+  --bg-page: #141414;
+  --bg-surface: #0f172a;
+  --bg-card: #181818;
+  --border-subtle: #1e293b;
+  --border-input: #334155;
+  --text-primary: #ffffff;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+  --accent-red: #e50914;
+  --accent-blue: #38bdf8;
+  --accent-brand: #00a8e8;
+  --bottom-nav-height: 58px;
+
+  /* Strict Z-Index Scale (Modals always above Bottom Nav) */
+  --z-header: 100;
+  --z-bottom-nav: 500;
+  --z-dropdown: 600;
+  --z-modal: 1000;
+  --z-modal-priority: 1100;
+  --z-toast: 2000;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
 body {
-    background-color: #141414 !important;
-    color: #ffffff !important;
-    font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
-    margin: 0;
-    padding: 0;
-}    
-/* Navbar */
-.navbar {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 15px 50px;
-    background: rgba(11, 15, 25, 0.9);
-    position: fixed;
-    width: 90%;
-    top: 0;
-    z-index: 100;
+  margin: 0;
+  padding: 0;
+  min-height: 100vh;
+  width: 100%;
+  max-width: 100vw;
+  overflow-x: clip;
+  background-color: var(--bg-page);
+  color: var(--text-primary);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
 
-.logo-img {
-    height: 50px;
+body {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: calc(var(--bottom-nav-height) + 14px);
 }
 
-nav a {
-    color: #a0aec0;
-    text-decoration: none;
-    margin-left: 20px;
-    font-weight: 500;
+.app-main {
+  flex: 1 0 auto;
+  width: 100%;
 }
 
-nav a:hover {
-    color: #00d2ff;
+.is-hidden {
+  display: none;
 }
 
-/* Hero Section */
-
-.hero-section {
-    position: relative;
-    width: 100%;
-    min-height: 75vh;
-    background: url('https://images.unsplash.com/photo-1518709268805-4e9042af9f23?q=80&w=1600') center/cover no-repeat;
-    display: flex;
-    align-items: flex-end;
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--accent-blue);
+  outline-offset: 2px;
 }
 
-/* Dark Overlay - Text Visibility ke liye */
-.hero-section::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(
-        to top,
-        #0a0a0f 0%,
-        rgba(10, 10, 15, 0.7) 50%,
-        rgba(10, 10, 15, 0.2) 100%
-    );
-    z-index: 1;
-}
-
-/* Content Area */
-.hero-content {
-    position: relative;
-    z-index: 2;
-    padding: 0 0 50px 5%;
-    max-width: 600px;
-}
-
-/* Heading */
-.hero-content h1 {
-    font-size: 2.2rem;
-    font-weight: 700;
-    color: #ffffff;
-    margin-bottom: 10px;
-    line-height: 1.2;
-    letter-spacing: -0.5px;
-}
-
-/* Paragraph Text */
-.hero-content p {
-    font-size: 0.95rem;
-    font-weight: 400;
-    color: rgba(255, 255, 255, 0.85);
-    margin-bottom: 20px;
-    line-height: 1.5;
-}
-
-/* Buttons Wrapper */
-.hero-buttons {
-    display: flex;
-    gap: 12px;
-}
-
-/* Red Play Button */
-.btn-primary {
-    background-color: #e50914;
-    color: #ffffff;
-    padding: 10px 20px;
-    font-size: 0.9rem;
-    font-weight: 600;
-    border: none;
-    border-radius: 4px;
-    cursor: pointer;
-}
-
-/* Grey Info Button */
-.btn-secondary {
-    background-color: rgba(109, 109, 110, 0.7);
-    color: #ffffff;
-    padding: 10px 20px;
-    font-size: 0.9rem;
-    font-weight: 600;
-    border: none;
-    border-radius: 4px;
-    cursor: pointer;
-}
-
-/* Section Title Border Line */
-.section-title {
-    border-left: 4px solid #00a8ff;
-    padding-left: 8px;
-    margin: 20px 0 10px 15px;
-    font-size: 1.1rem;
-    color: #fff;
-}
-/* --- Movies & Books Card Fixing --- */
-.carousel {
-    display: flex !important;
-    overflow-x: auto !important;
-    gap: 12px !important;
-    padding: 10px 15px !important;
-    scrollbar-width: none; /* Firefox में स्क्रॉलबार छिपाने के लिए */
-}
-
-/* Chrome/Safari में स्क्रॉलबार छिपाने के लिए */
-.carousel::-webkit-scrollbar {
-    display: none;
-}
-
-/* कार्ड का साइज छोटा करने के लिए */
-.carousel img, 
-.movie-card img, 
-.book-card img {
-    width: 120px !important;
-    height: 170px !important;
-    object-fit: cover !important;
-    border-radius: 8px !important;
-    flex-shrink: 0 !important;
-}
-/* --- Horizontal Carousel & Image Resize Fix --- */
-
-/* कैरोसेल को एक लाइन में सेट करने के लिए */
-#movies-container, #books-container, .carousel {
-    display: flex !important;
-    flex-direction: row !important;
-    flex-wrap: nowrap !important;
-    overflow-x: auto !important;
-    gap: 12px !important;
-    padding: 10px 0 !important;
-    width: 100% !important;
-    scrollbar-width: none;
-}
-
-#movies-container::-webkit-scrollbar, 
-#books-container::-webkit-scrollbar, 
-.carousel::-webkit-scrollbar {
-    display: none;
-}
-
-/* मूवी/बुक के हर कार्ड को एक लाइन में रखने के लिए */
-#movies-container > div, 
-#books-container > div, 
-.movie-card, 
-.book-card {
-    flex: 0 0 auto !important;
-    width: 120px !important;
-}
-
-/* फोटो का साइज छोटा करने के लिए */
-#movies-container img, 
-#books-container img, 
-.carousel img {
-    width: 120px !important;
-    height: 170px !important;
-    object-fit: cover !important;
-    border-radius: 8px !important;
-    display: block !important;
-}
-/* --- Netflix Vibe Styling for Cards --- */
-
-/* मूवी कार्ड कंटेनर */
-.movie-card, .book-card, #movies-container > div, #books-container > div {
-    position: relative !important;
-    background-color: #181818 !important;
-    border-radius: 8px !important;
-    overflow: hidden !important;
-    transition: transform 0.3s ease, box-shadow 0.3s ease !important;
-    cursor: pointer !important;
-    margin-bottom: 10px !important;
-}
-
-/* कार्ड पर होवर करने पर Netflix ज़ूम प्रभाव */
-.movie-card:hover, .book-card:hover, #movies-container > div:hover, #books-container > div:hover {
-    transform: scale(1.05) !important;
-    z-index: 10 !important;
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.8) !important;
-}
-
-/* 4K HD बैज को फोटो के ऊपर लाल/गोल्डन लुक देना */
-.movie-card span, .book-card span, 
-#movies-container span, #books-container span,
-.badge, .quality-badge {
-    position: absolute !important;
-    top: 8px !important;
-    right: 8px !important;
-    background: #e50914 !important; /* Netflix Red */
-    color: #ffffff !important;
-    font-size: 10px !important;
-    font-weight: bold !important;
-    padding: 2px 6px !important;
-    border-radius: 4px !important;
-    text-transform: uppercase !important;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.5) !important;
-    z-index: 2 !important;
-}
-
-/* मूवी और बुक का नाम स्टाइल (सफ़ेद और साफ़) */
-.movie-card h3, .book-card h3, 
-.movie-card p, .book-card p,
-#movies-container h3, #books-container h3,
-#movies-container p, #books-container p {
-    color: #ffffff !important;
-    font-size: 13px !important;
-    font-weight: 600 !important;
-    margin: 6px 8px !important;
-    white-space: nowrap !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important; /* नाम लंबा हो तो ... दिखेगा */
-    text-align: left !important;
-}
-/* --- Final Netflix Badge & Title Styling Fix --- */
-
-/* हर मूवी/बुक कार्ड कंटेनर की पोजिशन फिक्स */
-#movies-container > div, 
-#books-container > div, 
-.movie-card, 
-.book-card {
-    position: relative !important;
-    display: inline-block !important;
-    background-color: #141414 !important;
-    border-radius: 8px !important;
-    overflow: hidden !important;
-    padding-bottom: 8px !important;
-}
-
-/* 4K HD टैग को फोटो के ठीक ऊपर कोने में फिक्स करना */
-#movies-container > div span, 
-#books-container > div span,
-.movie-card span, 
-.book-card span {
-    position: absolute !important;
-    top: 6px !important;
-    right: 6px !important;
-    background-color: #e50914 !important; /* Netflix Red */
-    color: #ffffff !important;
-    font-size: 9px !important;
-    font-weight: bold !important;
-    padding: 2px 5px !important;
-    border-radius: 3px !important;
-    z-index: 5 !important;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.6) !important;
-    text-transform: uppercase !important;
-}
-
-/* नीले/काले टेक्स्ट को साफ़ सफ़ेद (White) में बदलना */
-#movies-container > div a,
-#books-container > div a,
-#movies-container > div p, 
-#books-container > div p,
-#movies-container > div h3, 
-#books-container > div h3,
-.movie-card p, 
-.book-card p {
-    color: #ffffff !important;
-    font-size: 12px !important;
-    font-weight: 500 !important;
-    text-decoration: none !important;
-    display: block !important;
-    margin: 6px 4px 2px 4px !important;
-    white-space: nowrap !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
-    text-align: center !important;
-}
-
-/* कार्ड पर होवर/टच इफ़ेक्ट */
-#movies-container > div:hover, 
-#books-container > div:hover {
-    transform: scale(1.05) !important;
-    transition: transform 0.2s ease-in-out !important;
-}
-/* --- Header & Search Bar (Amazon Prime Style) --- */
-header {
+/* ==========================================
+   Header & Expandable Search Bar
+   ========================================== */
+header,
+.site-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background-color: #0f172a;
-  padding: 12px 24px;
+  gap: 10px;
+  width: 100%;
+  background-color: var(--bg-surface);
+  padding: 12px 20px;
   position: sticky;
   top: 0;
-  z-index: 1000;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+  z-index: var(--z-header);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+  overflow: visible;
+}
+
+.header-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+#topBackBtn,
+.top-back-btn {
+  background: none;
+  border: none;
+  color: var(--text-primary);
+  font-size: 22px;
+  cursor: pointer;
+  padding: 2px 6px;
+  line-height: 1;
 }
 
 .logo {
-  font-size: 22px;
+  font-size: 20px;
   font-weight: 800;
-  color: #00a8e8;
+  color: var(--accent-brand);
   letter-spacing: 0.5px;
   text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.search-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.search-trigger-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-primary);
+  cursor: pointer;
+  padding: 8px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.2s ease;
+}
+
+.search-trigger-btn:hover {
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+.search-container {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  background-color: #0b111e;
+  border: 1px solid var(--border-input);
+  border-radius: 25px;
+  padding: 5px 12px;
+  width: 260px;
+  max-width: 60vw;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+}
+
+.search-container.active {
+  display: flex;
+}
+
+#searchInput {
+  background: transparent;
+  border: none;
+  color: var(--text-primary);
+  width: 100%;
+  min-width: 0;
+  font-size: 16px;
+  padding: 4px 6px;
+}
+
+#searchInput:focus {
+  outline: none;
+}
+
+.search-container:focus-within {
+  border-color: var(--accent-red);
+  box-shadow: 0 0 10px rgba(229, 9, 20, 0.45);
+}
+
+#searchInput::placeholder {
+  color: var(--text-muted);
+}
+
+.clear-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 4px;
+  display: none;
+}
+
+.clear-btn:hover {
+  color: var(--text-primary);
+}
+
+.search-dropdown {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  width: 300px;
+  max-width: 85vw;
+  max-height: 350px;
+  overflow-y: auto;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-input);
+  border-radius: 8px;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.8);
+  z-index: var(--z-dropdown);
+  padding: 6px;
+}
+
+/* ==========================================
+   Hero Section & Daily Quote Card
+   ========================================== */
+.hero-section {
+  position: relative;
+  width: 100%;
+  min-height: 68vh;
+  background-color: #0a0a0f;
+  background-image: url("https://images.unsplash.com/photo-1518709268805-4e9042af9f23?q=75&w=1200&auto=format&fit=crop");
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding-bottom: 24px;
+}
+
+.hero-section::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to top,
+    #141414 0%,
+    rgba(10, 10, 15, 0.72) 52%,
+    rgba(10, 10, 15, 0.25) 100%
+  );
+  z-index: 1;
+}
+
+.hero-content {
+  position: relative;
+  z-index: 2;
+  padding: 24px 5% 16px;
+  max-width: 620px;
+}
+
+.hero-content h1 {
+  font-size: clamp(1.75rem, 5vw, 2.4rem);
+  font-weight: 700;
+  color: var(--text-primary);
+  margin: 0 0 10px;
+  line-height: 1.2;
+  letter-spacing: -0.5px;
+}
+
+.hero-content > p {
+  font-size: 0.95rem;
+  color: rgba(255, 255, 255, 0.86);
+  margin: 0 0 16px;
+  line-height: 1.5;
+}
+
+.quote-card {
+  background: rgba(15, 23, 42, 0.72);
+  backdrop-filter: blur(10px);
+  border-left: 3px solid #3b82f6;
+  border-radius: 8px;
+  padding: 12px 16px;
+  margin: 0 0 18px;
+  max-width: 480px;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
+}
+
+.quote-text {
+  font-size: 14px;
+  color: #f1f5f9;
+  line-height: 1.5;
+  margin: 0;
+  font-style: italic;
+}
+
+.quote-author {
+  display: block;
+  text-align: right;
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 6px;
+  font-weight: 500;
+}
+
+.hero-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.btn-primary,
+.btn-secondary {
+  color: var(--text-primary);
+  padding: 10px 18px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: opacity 0.2s ease, transform 0.15s ease;
+}
+
+.btn-primary {
+  background-color: var(--accent-red);
+}
+
+.btn-secondary {
+  background-color: rgba(109, 109, 110, 0.75);
+}
+
+.btn-install {
+  background-color: #2563eb;
+}
+
+.btn-install.is-hidden {
+  display: none;
+}
+
+.btn-primary:hover,
+.btn-secondary:hover {
+  opacity: 0.92;
+}
+
+/* Reserved-height Ad Slot (prevents CLS) */
+.ad-banner-slot {
+  min-height: 50px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin: 10px auto;
+  contain: layout;
+}
+
+/* ==========================================
+   Content Sections, Carousels & Cards
+   ========================================== */
+.section {
+  width: 100%;
+  margin-bottom: 12px;
+}
+
+.section-title {
+  border-left: 4px solid #00a8ff;
+  padding-left: 10px;
+  margin: 20px 15px 10px;
+  font-size: 1.15rem;
+  color: var(--text-primary);
+}
+
+.carousel {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
+  gap: 12px;
+  padding: 10px 15px 14px;
+  width: 100%;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.carousel::-webkit-scrollbar {
+  display: none;
+}
+
+.games-section {
+  margin-top: 20px;
+}
+
+.movie-card,
+.book-card {
+  position: relative;
+  flex: 0 0 auto;
+  width: 145px;
+  background-color: var(--bg-card);
+  border-radius: 8px;
+  padding: 8px 8px 10px;
+  text-align: center;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.movie-card:hover,
+.book-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.7);
+}
+
+.movie-title,
+.book-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin: 8px 0 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.watch-now-btn {
+  display: inline-block;
+  background: linear-gradient(135deg, #e50914, #b20710);
+  color: var(--text-primary);
+  border: none;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 6px 12px;
+  border-radius: 20px;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  box-shadow: 0 4px 10px rgba(229, 9, 20, 0.3);
+}
+
+.watch-now-btn:hover {
+  transform: scale(1.04);
+  box-shadow: 0 6px 14px rgba(229, 9, 20, 0.55);
+}
+
+/* ==========================================
+   Community Hub
+   ========================================== */
+.community-section {
+  padding: 25px 15px;
+  max-width: 650px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.community-title {
+  text-align: center;
+  border-left: none;
+  padding-left: 0;
+  margin-bottom: 20px;
+}
+
+.comment-form-card {
+  background: #131d31;
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 24px;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+}
+
+.form-input,
+.form-textarea {
+  width: 100%;
+  padding: 10px 12px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-input);
+  border-radius: 8px;
+  color: var(--text-primary);
+  font-size: 15px;
+  margin-bottom: 10px;
+  font-family: inherit;
+}
+
+.form-textarea {
+  margin-bottom: 12px;
+  resize: vertical;
+}
+
+.btn-post-comment {
+  width: 100%;
+  background: #2563eb;
+  color: var(--text-primary);
+  border: none;
+  padding: 11px;
+  border-radius: 8px;
+  font-weight: 700;
+  font-size: 14px;
   cursor: pointer;
 }
 
-.search-box {
-  position: relative;
-  width: 40%;
-  max-width: 320px;
+.btn-post-comment:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
-.search-box input {
-  width: 100%;
-  padding: 8px 16px;
-  border-radius: 20px;
-  border: 1px solid #334155;
-  background-color: #1e293b;
-  color: #ffffff;
-  font-size: 14px;
-  outline: none;
-  transition: all 0.3s ease;
+.comments-heading {
+  color: var(--text-muted);
+  font-size: 16px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--border-subtle);
+  padding-bottom: 8px;
 }
 
-.search-box input:focus {
-  border-color: #00a8e8;
-  box-shadow: 0 0 8px rgba(0, 168, 232, 0.4);
+.comments-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
-.search-box input::placeholder {
-  color: #94a3b8;
-}
-
-/* --- Footer (Prime Style) --- */
-footer {
-  background-color: #0f172a;
-  padding: 30px 20px;
-  margin-top: 40px;
+.comments-empty {
+  color: #64748b;
+  font-size: 13px;
   text-align: center;
-  border-top: 1px solid #1e293b;
-  color: #94a3b8;
+}
+
+/* ==========================================
+   Footer
+   ========================================== */
+footer,
+.site-footer {
+  background-color: var(--bg-surface);
+  padding: 28px 20px;
+  margin-top: auto;
+  width: 100%;
+  text-align: center;
+  border-top: 1px solid var(--border-subtle);
+  color: var(--text-muted);
   font-size: 13px;
 }
 
@@ -364,473 +531,67 @@ footer {
   justify-content: center;
   gap: 20px;
   flex-wrap: wrap;
-  margin-bottom: 15px;
+  margin-bottom: 14px;
 }
 
-.footer-links a {
+.footer-links a,
+.footer-link-btn {
   color: #79b8f3;
   text-decoration: none;
-  transition: color 0.2s;
+  background: none;
+  border: none;
+  font: inherit;
+  cursor: pointer;
+  padding: 0;
+  transition: color 0.2s ease;
 }
 
-.footer-links a:hover {
-  color: #ffffff;
+.footer-links a:hover,
+.footer-link-btn:hover {
+  color: var(--text-primary);
   text-decoration: underline;
 }
 
 .footer-copy {
   color: #64748b;
   font-size: 12px;
-}
-.search-dropdown {
-  position: absolute;
-  top: 100%;
-  right: 0;
-  width: 300px;
-  max-height: 350px;
-  overflow-y: auto;
-  background-color: #0f172a;
-  border: 1px solid #334155;
-  border-radius: 8px;
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.8);
-  display: none;
-  z-index: 1000;
-  margin-top: 6px;
-  padding: 8px;
-}
-/* --- 4K Ultra HD Badge --- */
-.card-container {
-    position: relative; /* बैज को कार्ड के ऊपर सेट करने के लिए */
-}
-
-.badge-4k {
-    position: absolute;
-    top: 10px;
-    right: 10px;
-    background: rgba(0, 0, 0, 0.75);
-    color: #e50914; /* Netflix Red */
-    border: 1px solid #e50914;
-    font-size: 10px;
-    font-weight: 800;
-    padding: 2px 6px;
-    border-radius: 4px;
-    letter-spacing: 1px;
-    box-shadow: 0 2px 5px rgba(0,0,0,0.5);
-    z-index: 2;
-}
-
-/* --- Classic Text & Watch Now Button Style --- */
-.movie-title, .book-title {
-    font-family: 'Helvetica Neue', Arial, sans-serif;
-    font-size: 15px;
-    font-weight: 600;
-    color: #ffffff;
-    margin: 10px 0 6px 0;
-    letter-spacing: 0.5px;
-}
-
-.watch-now-btn {
-    display: inline-block;
-    background: linear-gradient(135deg, #e50914, #b20710); /* Modern Red Gradient */
-    color: #ffffff;
-    font-size: 12px;
-    font-weight: bold;
-    text-transform: uppercase;
-    padding: 8px 16px;
-    border-radius: 20px;
-    text-decoration: none;
-    transition: all 0.3s ease;
-    box-shadow: 0 4px 10px rgba(229, 9, 20, 0.3);
-}
-
-.watch-now-btn:hover {
-    transform: scale(1.05);
-    box-shadow: 0 6px 15px rgba(229, 9, 20, 0.6);
-    background: linear-gradient(135deg, #ff0f1a, #e50914);
-}
-/* Card Container CSS */
-.card-container, .movie-card, .book-card {
-  position: relative !important; /* बैज को कार्ड के अंदर ही रखने के लिए */
-  display: inline-block;
-}
-
-/* 4K Badge CSS */
-.badge-4k {
-  position: absolute;
-  top: 10px;           /* ऊपर से दूरी */
-  right: 10px;         /* पोस्टर के अंदर दाएँ कोने में सेट करने के लिए */
-  background: #e50914;  /* रेड कलर */
-  color: #fff;
-  font-size: 10px;
-  font-weight: bold;
-  padding: 3px 6px;
-  border-radius: 4px;
-  z-index: 10;          /* बैज को इमेज के ऊपर दिखाने के लिए */
-  box-shadow: 0 2px 4px rgba(0,0,0,0.5);
-}
-/* Search Input Default Style */
-#searchInput {
-  width: 180px;
-  padding: 8px 16px;
-  font-size: 0.9rem;
-  border-radius: 20px;
-  border: 1px solid #333;
-  background-color: #141414;
-  color: #fff;
-  outline: none;
-  transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
-}
-
-/* Hover Effect */
-#searchInput:hover {
-  border-color: #555;
-  background-color: #1a1a1a;
-}
-
-/* Click/Focus Effect - Expands & Glows */
-#searchInput:focus {
-  width: 280px; /* क्लिक करने पर चौड़ाई बढ़ेगी */
-  border-color: #e50914; /* NovaStream Red */
-  background-color: #000;
-  box-shadow: 0 0 12px rgba(229, 9, 20, 0.6); /* Red Glow */
-}
-/* Search Wrapper Styling */
-.search-wrapper {
-  position: relative;
-  display: flex;
-  align-items: center;
-}
-
-/* Initial Trigger Icon Button */
-.search-trigger-btn {
-  background: transparent;
-  border: none;
-  font-size: 1.2rem;
-  color: #fff;
-  cursor: pointer;
-  padding: 8px;
-  border-radius: 50%;
-  transition: background-color 0.2s ease;
-}
-
-.search-trigger-btn:hover {
-  background-color: rgba(255, 255, 255, 0.1);
-}
-
-/* Expandable Search Container */
-.search-container {
-  display: flex;
-  align-items: center;
-  background-color: #0b111e;
-  border: 1px solid #1e293b;
-  border-radius: 25px;
-  padding: 6px 14px;
-  width: 0;
-  opacity: 0;
-  pointer-events: none;
-  overflow: hidden;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-/* Active Box State */
-.search-container.active {
-  width: 280px;
-  opacity: 1;
-  pointer-events: auto;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
-/* खुलने वाले सर्च बॉक्स का डिज़ाइन */
-.search-container {
-  display: none; /* शुरुआत में छुपा रहेगा */
-  position: absolute;
-  right: 0;
-  background: rgba(0, 0, 0, 0.75);
-  border: 1px solid #fff;
-  border-radius: 4px;
-  align-items: center;
-  padding: 5px 10px;
-  width: 250px;
-  z-index: 100;
-}
-
-/* जब सर्च बॉक्स एक्टिव (ओपन) हो */
-.search-container.active {
-  display: flex;
-  animation: slideLeft 0.3s ease forwards;
-}
-
-/* स्मूथ खुलने का एनीमेशन */
-@keyframes slideLeft {
-  from { width: 0; opacity: 0; }
-  to { width: 250px; opacity: 1; }
-}
-
-/* इनपुट फील्ड का डिज़ाइन */
-.search-container input {
-  background: transparent;
-  border: none;
-  color: white;
-  width: 100%;
-  outline: none;
-  font-size: 14px;
-}
-
-.search-container input::placeholder {
-  color: #999;
-}
-
-/* Cancel (X) बटन का डिज़ाइन */
-.clear-btn {
-  color: #999;
-  font-size: 22px;
-  cursor: pointer;
-  margin-left: 5px;
-  display: none; /* जब तक कुछ टाइप नहीं होगा, छुपा रहेगा */
-}
-
-.clear-btn:hover {
-  color: white;
-}
-.nav-menu {
-  display: none;
-  gap: 15px;
-}
-.nav-menu a {
-  color: #ccc;
-  text-decoration: none;
-  font-size: 14px;
-}
-.nav-menu.show {
-  display: flex;
-  flex-direction: column;
-  position: absolute;
-  top: 60px;
-  left: 0;
-  width: 100%;
-  background-color: #0d1117;
-  padding: 15px 20px;
-  z-index: 99;
-}
-    @media (max-width: 768px) {
-  .nav-menu {
-    display: none !important; 
-    flex-direction: column;
-    position: absolute;
-    top: 60px;
-    left: 0;
-    width: 100%;
-    background-color: #0d1117;
-    padding: 15px 20px;
-    box-shadow: 0 4px 10px rgba(0,0,0,0.5);
-    z-index: 999;
-  }
-
-  .nav-menu a {
-    color: #ffffff;
-    text-decoration: none;
-    padding: 12px 0;
-    border-bottom: 1px solid #1e293b;
-    font-size: 15px;
-  }
-
-  #menu-toggle:checked ~ .nav-menu {
-    display: flex !important; 
-  }
-
-}
-@media (min-width: 769px) {
-  #menu-toggle, label[for="menu-toggle"] {
-    display: none;
-  }
-  
-  .nav-menu {
-    display: flex !important;
-    position: static;
-    flex-direction: row;
-    gap: 20px;
-  }
-  
-  .nav-menu a {
-    color: #cbd5e1;
-    text-decoration: none;
-    font-size: 14px;
-  }
+  margin: 0;
 }
 
 /* ==========================================
-   TMDB Movies Container Fix
+   Fixed Bottom Navigation Bar
    ========================================== */
-
-#movies-container {
-    display: flex !important;
-    flex-direction: row !important;
-    overflow-x: auto !important;
-    overflow-y: hidden !important;
-    gap: 15px !important;
-    min-height: 250px !important;
-    width: 100% !important;
-    visibility: visible !important;
-    opacity: 1 !important;
-}
-
-#movies-container .movie-card {
-    min-width: 140px !important;
-    width: 140px !important;
-    max-width: 140px !important;
-    flex-shrink: 0 !important;
-    cursor: pointer !important;
-    text-align: center !important;
-    display: block !important;
-    visibility: visible !important;
-    opacity: 1 !important;
-    transition: transform 0.2s ease-in-out !important;
-}
-
-#movies-container .movie-card:hover {
-    transform: scale(1.05) !important;
-}
-
-#movies-container .movie-card img {
-    width: 100% !important;
-    height: 200px !important;
-    object-fit: cover !important;
-    border-radius: 8px !important;
-    display: block !important;
-    visibility: visible !important;
-    opacity: 1 !important;
-    background-color: #222 !important;
-}
-
-#movies-container .movie-card h3 {
-    font-size: 13px !important;
-    margin-top: 8px !important;
-    color: #ffffff !important;
-    text-overflow: ellipsis !important;
-    overflow: hidden !important;
-    white-space: nowrap !important;
-    width: 100% !important;
-    display: block !important;
-}
-
-/* ============================================================
-   📚 BOOKS MODAL & 2x2 OTT GRID STYLING (WITH !IMPORTANT)
-   ============================================================ */
-
-/* 📱 1. फुल-स्क्रीन मोडल (Full View Modal) */
-#booksModal {
-  display: none;
-  position: fixed !important;
-  top: 0 !important;
-  left: 0 !important;
-  width: 100vw !important;
-  height: 100vh !important;
-  background: #0b0e14 !important;
-  z-index: 999999 !important;
-  overflow-y: auto !important;
-  padding: 20px 14px !important;
-  box-sizing: border-box !important;
-}
-
-/* 🎯 2. 2-2 का सेट (2 Columns OTT Grid) */
-#all-books-grid {
-  display: grid !important;
-  grid-template-columns: repeat(2, 1fr) !important;
-  gap: 14px !important;
-  justify-items: center !important;
-  width: 100% !important;
-  padding-bottom: 50px !important;
-  box-sizing: border-box !important;
-}
-
-/* 📦 3. ग्रिड के अंदर हर एक बुक कार्ड की चौड़ाई और मार्जिन */
-#all-books-grid .book-card {
-  width: 100% !important;
-  max-width: 170px !important;
-  min-width: unset !important;
-  margin: 0 auto !important;
-  padding: 0 !important;
-  box-sizing: border-box !important;
-}
-
-/* 🖼️ 4. किताबों के कवर इमेज का साइज */
-#all-books-grid .book-card img {
-  width: 100% !important;
-  height: 200px !important;
-  object-fit: cover !important;
-  border-radius: 8px !important;
-  display: block !important;
-}
-
-/* 🔘 5. ग्रिड में रीड और डाउनलोड बटन की चौड़ाई */
-#all-books-grid .watch-now-btn {
-  width: 100% !important;
-  box-sizing: border-box !important;
-  display: block !important;
-  text-align: center !important;
-}
-
-/* ✨ 6. स्मूथ स्क्रॉलबार */
-#booksModal::-webkit-scrollbar {
-  width: 6px !important;
-}
-
-#booksModal::-webkit-scrollbar-thumb {
-  background: #2a2e3d !important;
-  border-radius: 4px !important;
-}
-/* VIEW ALL दबाने पर 2 कॉलम में ऊर्ध्वाधर लिस्ट */
-.movies-vertical-grid {
-  display: grid !important;
-  grid-template-columns: repeat(2, 1fr) !important;
-  gap: 16px 12px;
-  overflow-x: visible !important;
-}
-/* बॉटम बार कंटेंट को न छुपाए, इसलिए बॉडी में नीचे जगह */
-body {
-  padding-bottom: 70px !important;
-}
-
-/* हेडर का बैक बटन */
-#topBackBtn {
-  display: none;
-  background: none;
-  border: none;
-  color: #ffffff;
-  font-size: 22px;
-  cursor: pointer;
-  padding: 0 6px;
-  line-height: 1;
-}
-
-/* बॉटम नेविगेशन बार */
 #bottomNav {
-  position: fixed !important;
-  bottom: 0 !important;
-  left: 0 !important;
-  width: 100% !important;
-  height: 60px !important;
-  background: #0a0e17 !important;
-  border-top: 1px solid #1e293b !important;
-  display: flex !important;
-  justify-content: space-around !important;
-  align-items: center !important;
-  z-index: 999999 !important;
-  box-sizing: border-box !important;
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: var(--bottom-nav-height);
+  background: var(--bg-surface);
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  z-index: var(--z-bottom-nav);
+  padding: 0 4px;
+  box-shadow: 0 -4px 15px rgba(0, 0, 0, 0.45);
 }
 
-/* टैब बटन */
 .nav-tab-btn {
-  background: none;
+  background: transparent;
   border: none;
-  color: #94a3b8;
+  color: var(--text-muted);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   font-size: 11px;
+  font-family: inherit;
   cursor: pointer;
   gap: 3px;
   flex: 1;
-  padding: 6px 0;
+  padding: 5px 0;
+  -webkit-tap-highlight-color: transparent;
   transition: color 0.2s ease;
 }
 
@@ -839,28 +600,260 @@ body {
   line-height: 1;
 }
 
-/* एक्टिव टैब का नीला रंग */
-.nav-tab-btn.active {
-  color: #38bdf8 !important;
-}
-/* हीरो सेक्शन का लेआउट हमेशा Image 1 जैसा स्थिर रखने के लिए */
-.hero-section {
-  min-height: calc(100vh - 70px) !important;
-  display: flex !important;
-  flex-direction: column !important;
-  justify-content: flex-end !important;
-  padding-bottom: 25px !important;
-  box-sizing: border-box !important;
-}
-/* फुटर को हमेशा स्क्रीन के सबसे नीचे रखने के लिए */
-html, body {
-  min-height: 100vh !important;
-  display: flex !important;
-  flex-direction: column !important;
+.nav-tab-btn .tab-label {
+  font-size: 11px;
+  font-weight: 500;
 }
 
-footer {
-  margin-top: auto !important;
-  width: 100% !important;
-  box-sizing: border-box !important;
+.nav-tab-btn.active {
+  color: var(--accent-blue);
 }
+
+/* ==========================================
+   Modals (Layered Strictly Above Bottom Nav)
+   ========================================== */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: var(--z-modal);
+  justify-content: center;
+  align-items: center;
+}
+
+.modal-video,
+.modal-game {
+  display: flex;
+  flex-direction: column;
+  background: rgba(0, 0, 0, 0.94);
+}
+
+.modal-game,
+.modal-legal {
+  z-index: var(--z-modal-priority);
+}
+
+.modal-books {
+  background: #0b0e14;
+  overflow-y: auto;
+  padding: 20px 14px 40px;
+}
+
+.modal-legal {
+  display: flex;
+  background: rgba(0, 0, 0, 0.82);
+}
+
+.modal-overlay.is-hidden {
+  display: none;
+}
+
+.video-modal-controls {
+  display: flex;
+  gap: 8px;
+  align-self: flex-end;
+  margin: 0 5% 10px 0;
+}
+
+.btn-cinema-mode {
+  background: rgba(0, 0, 0, 0.65);
+  color: #fbbf24;
+  border: 1px solid #fbbf24;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.btn-close-video {
+  font-size: 16px;
+  color: var(--text-primary);
+  background: var(--accent-red);
+  border: none;
+  padding: 8px 16px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.video-frame-wrapper {
+  position: relative;
+  width: 92%;
+  max-width: 850px;
+  aspect-ratio: 16 / 9;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 0 20px rgba(0, 0, 0, 0.8);
+}
+
+.video-iframe,
+.game-iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.books-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #222;
+  margin-bottom: 18px;
+}
+
+.books-modal-title {
+  color: var(--text-primary);
+  margin: 0;
+  font-size: 20px;
+}
+
+.books-grid,
+#all-books-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  justify-items: center;
+  width: 100%;
+  padding-bottom: 40px;
+}
+
+#all-books-grid .book-card {
+  width: 100%;
+  max-width: 175px;
+  min-width: 0;
+  margin: 0;
+}
+
+#all-books-grid .watch-now-btn {
+  width: 100%;
+  text-align: center;
+}
+
+.game-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 95%;
+  max-width: 900px;
+  margin-bottom: 8px;
+}
+
+.game-modal-title {
+  color: #fbbf24;
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.game-frame-wrapper {
+  width: 95%;
+  max-width: 900px;
+  height: 80vh;
+  background: #000;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid #333;
+}
+
+.modal-close-icon {
+  background: transparent;
+  border: none;
+  color: var(--text-primary);
+  font-size: 26px;
+  cursor: pointer;
+  padding: 0 8px;
+}
+
+.legal-modal-card {
+  background: var(--bg-card);
+  color: var(--text-primary);
+  padding: 24px;
+  border-radius: 10px;
+  max-width: 600px;
+  width: 90%;
+  max-height: 80vh;
+  overflow-y: auto;
+  position: relative;
+  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
+}
+
+.legal-close-btn {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  background: none;
+  border: none;
+  color: var(--text-primary);
+  font-size: 24px;
+  cursor: pointer;
+}
+
+.legal-title {
+  margin-top: 0;
+  color: var(--accent-red);
+}
+
+.legal-divider {
+  border-color: #333;
+  margin-bottom: 15px;
+}
+
+.legal-content {
+  line-height: 1.6;
+  font-size: 14px;
+  color: #ccc;
+}
+
+/* ==========================================
+   Toast Notifications
+   ========================================== */
+.app-toast {
+  position: fixed;
+  bottom: calc(var(--bottom-nav-height) + 14px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: #1e293b;
+  color: #f8fafc;
+  border: 1px solid var(--accent-blue);
+  padding: 10px 16px;
+  border-radius: 8px;
+  font-size: 13px;
+  max-width: 90vw;
+  text-align: center;
+  z-index: var(--z-toast);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+
+/* ==========================================
+   Mobile Responsive Overrides
+   ========================================== */
+@media (max-width: 600px) {
+  header,
+  .site-header {
+    padding: 10px 12px;
+  }
+
+  .logo {
+    font-size: 18px;
+  }
+
+  .hero-section {
+    min-height: 62vh;
+    background-image: url("https://images.unsplash.com/photo-1518709268805-4e9042af9f23?q=70&w=720&auto=format&fit=crop");
+  }
+
+  .search-container.active {
+    position: static;
+    width: 175px;
+    max-width: 52vw;
+    padding: 4px 10px;
+  }
+
+  .search-dropdown {
+    width: 260px;
+    max-width: 86vw;
+    right: 6px;
+  }
+}
+
