@@ -30,39 +30,53 @@ jobs:
         run: |
           set -euo pipefail
 
-          # 1. मुख्य index.html की मौजूदगी जाँचें
           if [ ! -s "index.html" ]; then
             echo "❌ Error: index.html is missing or empty!"
             exit 1
           fi
 
-          # 2. सभी JSON फ़ाइलों की वैधता जाँचें (firebase.json, manifest.json, games.json आदि)
-          node -e '
+          node --no-warnings --experimental-vm-modules -e '
             const fs = require("fs");
             const path = require("path");
+            const vm = require("vm");
+
+            let hasError = false;
+
             function walk(dir) {
               for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
                 if (entry.name.startsWith(".") || entry.name === "node_modules") continue;
                 const full = path.join(dir, entry.name);
-                if (entry.isDirectory()) walk(full);
-                else if (entry.name.endsWith(".json")) {
-                  JSON.parse(fs.readFileSync(full, "utf8"));
-                  console.log("✅ Valid JSON:", full);
+                if (entry.isDirectory()) {
+                  walk(full);
+                } else if (entry.name.endsWith(".json")) {
+                  try {
+                    JSON.parse(fs.readFileSync(full, "utf8"));
+                    console.log("✅ Valid JSON:", full);
+                  } catch (err) {
+                    console.error("❌ Invalid JSON:", full, "-", err.message);
+                    hasError = true;
+                  }
+                } else if (entry.name.endsWith(".js")) {
+                  const code = fs.readFileSync(full, "utf8");
+                  try {
+                    new vm.Script(code, { filename: full });
+                    console.log("✅ Valid JS:", full);
+                  } catch {
+                    try {
+                      new vm.SourceTextModule(code, { identifier: full });
+                      console.log("✅ Valid ESM JS:", full);
+                    } catch (err) {
+                      console.error("❌ Syntax error in JS:", full, "-", err.message);
+                      hasError = true;
+                    }
+                  }
                 }
               }
             }
-            walk(".");
-          '
 
-          # 3. सभी JS फ़ाइलों का सिंटैक्स जाँचें (Classic JS और ES Modules दोनों)
-          while IFS= read -r -d '' file; do
-            if node --check "$file" 2>/dev/null || node --input-type=module --check < "$file"; then
-              echo "✅ Valid JS: $file"
-            else
-              echo "❌ Syntax error in: $file"
-              exit 1
-            fi
-          done < <(find . -path "./.git" -prune -o -path "./node_modules" -prune -o -name "*.js" -print0)
+            walk(".");
+            if (hasError) process.exit(1);
+          '
 
       - name: Deploy to Firebase Hosting (live)
         uses: FirebaseExtended/action-hosting-deploy@v0
