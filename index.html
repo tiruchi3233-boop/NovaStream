@@ -1,458 +1,235 @@
 <!DOCTYPE html>
 <html lang="hi">
 <head>
-    <meta charset="UTF-8">
-   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"> 
-    <title>VajranovA</title>
-    <meta name="google-site-verification" content="kNxp8lnhhzID0t0tn9CgH9aif86JnkdCEM_7nJGxUog" />
-    <!-- CSS अलग फ़ाइल से लोड होगी -->
-<link rel="stylesheet" href="style.css">
-<script type="module">
-  // Import the functions you need from the SDKs you need
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/12.17.1/firebase-app.js";
-  import { getAnalytics } from "https://www.gstatic.com/firebasejs/12.17.1/firebase-analytics.js";
-  // TODO: Add SDKs for Firebase products that you want to use
-  // https://firebase.google.com/docs/web/setup#available-libraries
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>VajranovA</title>
+  <meta name="google-site-verification" content="kNxp8lnhhzID0t0tn9CgH9aif86JnkdCEM_7nJGxUog">
 
-  // Your web app's Firebase configuration
-  // For Firebase JS SDK v7.20.0 and later, measurementId is optional
-  const firebaseConfig = {
-    apiKey: "AIzaSyAbQFEum9G8iWY0u4Qvah_Ypbnbl_s5yZc",
-    authDomain: "novastream-32b23.firebaseapp.com",
-    projectId: "novastream-32b23",
-    storageBucket: "novastream-32b23.firebasestorage.app",
-    messagingSenderId: "959467640110",
-    appId: "1:959467640110:web:8fb8d5bd6f8b347de356bf",
-    measurementId: "G-MS1DD18V92"
-  };
+  <!-- Unified Production Stylesheet -->
+  <link rel="stylesheet" href="style.css">
 
-  // Initialize Firebase
-  const app = initializeApp(firebaseConfig);
-  const analytics = getAnalytics(app);
-</script>
-    <script src="https://pl31103516.profitableratecpmnetwork.com/1b/04/d7/1b04d7d5293cd8011450a67bf9a5d086.js"></script>
-  <!-- PWA Manifest और थीम -->
+  <!-- PWA Manifest & Icons -->
   <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="/icon-192.png">
   <meta name="theme-color" content="#0f172a">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
-
-  <!-- Service Worker Register -->
-  <script>
-    if ("serviceWorker" in navigator) {
-      window.addEventListener("load", () => {
-        navigator.serviceWorker.register("sw.js")
-          .then((reg) => console.log("SW Registered!", reg))
-          .catch((err) => console.log("SW Failed!", err));
-      });
-    }
-  </script>
 </head>
 <body>
-   <header>
-           <div style="display: flex; align-items: center; gap: 8px;">
+  <header class="site-header">
+    <div class="header-brand">
       <!-- बैक बटन (होम पर छिपा रहेगा) -->
-      <button id="topBackBtn" onclick="switchTab('home')" style="display: none; background: none; border: none; color: #fff; font-size: 22px; cursor: pointer; padding: 0 4px; line-height: 1;">
+      <button
+        type="button"
+        id="topBackBtn"
+        class="top-back-btn is-hidden"
+        data-action="switchTab"
+        data-arg="home"
+        aria-label="Back to Home">
         ←
       </button>
-
-      <!-- Logo -->
       <div class="logo">✨ VajranovA</div>
-    </div>    
+    </div>
 
-    <div class="search-wrapper" style="position: relative; display: flex; align-items: center;">
-      <button id="searchTriggerBtn" class="search-trigger-btn" style="background: transparent; border: none; color: white;">
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+    <div class="search-wrapper">
+      <button type="button" id="searchTriggerBtn" class="search-trigger-btn" aria-label="Open search">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
           <circle cx="11" cy="11" r="8"></circle>
           <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
         </svg>
       </button>
 
       <div id="searchContainer" class="search-container">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#999" stroke-width="2" stroke-linecap="round">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#999" stroke-width="2" stroke-linecap="round" aria-hidden="true">
           <circle cx="11" cy="11" r="8"></circle>
           <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
         </svg>
-        <input type="text" id="searchInput" placeholder="Search movies, books..." autocomplete="off">
-        <span id="clearSearchBtn" class="clear-btn">&times;</span>
+        <input type="search" id="searchInput" placeholder="Search movies, books..." autocomplete="off" aria-label="Search movies and books">
+        <button type="button" id="clearSearchBtn" class="clear-btn" aria-label="Clear search">&times;</button>
       </div>
 
-      <div id="searchDropdown" class="search-dropdown" style="display: none; position: absolute; top: 100%; right: 0;"></div>
+      <div id="searchDropdown" class="search-dropdown is-hidden" role="listbox" aria-label="Search results"></div>
     </div>
   </header>
 
+  <main id="appMain" class="app-main">
     <!-- Hero Section -->
-<section class="hero-section">
-    <div class="hero-content">
+    <section class="hero-section">
+      <div class="hero-content">
         <h1>Welcome to vajranovA</h1>
-        <p>Stream HD Movies & Read Unlimited Books Anytime, Anywhere.</p>
-            <!-- Daily Literary Quote Card -->
-    <div style="background: rgba(15, 23, 42, 0.65); backdrop-filter: blur(10px); border-left: 3px solid #3b82f6; border-radius: 8px; padding: 12px 16px; margin: 15px 0 20px 0; max-width: 480px; box-shadow: 0 4px 15px rgba(0,0,0,0.4);">
-      <p id="quoteText" style="font-size: 14px; color: #f1f5f9; line-height: 1.5; margin: 0; font-style: italic;">लोड हो रहा है...</p>
-      <span id="quoteAuthor" style="display: block; text-align: right; font-size: 12px; color: #94a3b8; margin-top: 6px; font-weight: 500;"></span>
-    </div>
+        <p>Stream HD Movies &amp; Read Unlimited Books Anytime, Anywhere.</p>
+
+        <!-- Daily Literary Quote Card -->
+        <blockquote class="quote-card" aria-live="polite">
+          <p id="quoteText" class="quote-text">लोड हो रहा है...</p>
+          <footer id="quoteAuthor" class="quote-author"></footer>
+        </blockquote>
+
         <div class="hero-buttons">
-            <button class="btn-primary">► Play Latest</button>
-            <button class="btn-secondary">ⓘ More Info</button>
-        <button id="pwaInstallBtn" class="btn-primary" style="background: #2563eb !important; color: #ffffff !important; display: inline-flex !important; align-items: center; gap: 6px; cursor: pointer;">
-    📲 Install App
-  </button>
+          <button type="button" id="playLatestBtn" class="btn-primary" data-action="switchTab" data-arg="movies">► Play Latest</button>
+          <button type="button" id="moreInfoBtn" class="btn-secondary" data-action="openLegalModal" data-arg="terms">ⓘ More Info</button>
+          <button type="button" id="pwaInstallBtn" class="btn-primary btn-install">
+            📲 Install App
+          </button>
         </div>
+      </div>
+    </section>
+
+    <!-- Reserved-height Ad Slot (prevents CLS) -->
+    <div class="ad-banner-slot" aria-label="Advertisement">
+      <script>
+        window.atOptions = {
+          key: "128b23316d72362e3c2bc16e7737a313",
+          format: "iframe",
+          height: 50,
+          width: 320,
+          params: {}
+        };
+      </script>
+      <script src="https://www.highrevenueformat.com/128b23316d72362e3c2bc16e7737a313/invoke.js"></script>
     </div>
-</section>
-    <script>
-  atOptions = {
-    'key' : '128b23316d72362e3c2bc16e7737a313',
-    'format' : 'iframe',
-    'height' : 50,
-    'width' : 320,
-    'params' : {}
-  };
-</script>
-<script src="https://www.highrevenueformat.com/128b23316d72362e3c2bc16e7737a313/invoke.js"></script>
 
     <!-- Movies Section -->
-    <div class="section">
-        <h2 class="section-title">🎬 Movies & Shows</h2>
-        <div class="carousel" id="movies-container"></div>
-    </div>
-<!-- Video Player Modal -->
-<div id="videoModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.92); z-index:99999; justify-content:center; align-items:center; flex-direction:column;">
-    <button id="cinemaModeBtn" onclick="toggleCinemaMode()" style="align-self: flex-end; margin-right: 5%; margin-bottom: 8px; background: rgba(0,0,0,0.6); color: #fbbf24; border: 1px solid #fbbf24; padding: 5px 10px; border-radius: 6px; font-size: 13px; cursor: pointer;">💡 Lights Off</button>
-  <button onclick="closePlayer()" style="align-self:flex-end; margin-right:5%; margin-bottom:10px; font-size:20px; color:#fff; background:#e50914; border:none; padding:8px 16px; border-radius:4px; cursor:pointer; font-weight:bold;">✕ Close</button>
-  <div style="position:relative; width:90%; max-width:850px; padding-bottom:56.25%; height:0; border-radius:8px; overflow:hidden; box-shadow:0 0 20px rgba(0,0,0,0.8);">
-    <iframe id="modalIframe" style="position:absolute; top:0; left:0; width:100%; height:100%; border:0;" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
-  </div>
-</div>
+    <section class="section" id="movies-section">
+      <h2 class="section-title">🎬 Movies &amp; Shows</h2>
+      <div class="carousel" id="movies-container"></div>
+    </section>
 
     <!-- Books Section -->
-    <div class="section">
-        <h2 class="section-title">📚 Books & PDFs</h2>
-        <div class="carousel" id="books-container"></div>
-    </div>
-      <!-- 📚 Books Full View Modal (2x2 Grid) -->
-  <div id="booksModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:#0b0e14; z-index:99999; overflow-y:auto; padding:20px 15px; box-sizing:border-box;">
-    <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom:12px; border-bottom:1px solid #222; margin-bottom:18px;">
-      <h2 style="color:#fff; margin:0; font-size:20px;">📚 All Books & PDFs</h2>
-      <button onclick="closeBooksModal()" style="background:transparent; border:none; color:#fff; font-size:28px; cursor:pointer; padding:0 8px;">✕</button>
-    </div>
-    <div id="all-books-grid" style="display:grid; grid-template-columns:repeat(2, 1fr); gap:12px; justify-items:center;"></div>
-  </div>
-        <!-- 🎮 Games Section -->
-    <div class="section" id="games-section" style="margin-top: 25px;">
+    <section class="section" id="books-section">
+      <h2 class="section-title">📚 Books &amp; PDFs</h2>
+      <div class="carousel" id="books-container"></div>
+    </section>
+
+    <!-- Games Section -->
+    <section class="section games-section" id="games-section">
       <h2 class="section-title">🎮 Mini Games Arcade</h2>
-      <div class="carousel" id="games-container" style="display: flex; gap: 15px; overflow-x: auto; padding-bottom: 15px; scrollbar-width: none;">
-        <!-- गेम्स के कार्ड games.js से यहाँ अपने आप लोड होंगे -->
+      <div class="carousel games-carousel" id="games-container"></div>
+    </section>
+
+    <!-- Shopping Section (prevents blank screen on Shopping tab) -->
+    <section class="section community-section is-hidden" id="shopping-section">
+      <h2 class="section-title community-title">🛍️ VajranovA Store</h2>
+      <div class="comment-form-card">
+        <p class="comments-empty">शॉपिंग सेक्शन जल्द ही नए प्रोडक्ट्स के साथ लाइव होगा।</p>
       </div>
-    </div>
+    </section>
 
-    <!-- 🎮 Game Player Modal -->
-    <div id="gameModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.95); z-index:999999; flex-direction:column; justify-content:center; align-items:center;">
-      <div style="display:flex; justify-content:space-between; align-items:center; width:95%; max-width:900px; margin-bottom:8px;">
-        <span style="color:#fbbf24; font-weight:bold; font-size:15px;">🎮 Playing Game</span>
-        <button onclick="closeGame()" style="background:transparent; border:none; color:#fff; font-size:26px; cursor:pointer;">&times;</button>
+    <!-- Community & Comments Section -->
+    <section class="section community-section is-hidden" id="community-section">
+      <h2 class="section-title community-title">💬 Community Hub</h2>
+
+      <div class="comment-form-card">
+        <input type="text" id="commenterName" class="form-input" placeholder="आपका नाम (Your Name)" maxlength="60" aria-label="Your Name">
+        <textarea id="commentText" class="form-textarea" rows="3" placeholder="अपनी राय या संदेश लिखें..." maxlength="1000" aria-label="Your Comment"></textarea>
+        <button type="button" id="postCommentBtn" class="btn-post-comment" data-action="postNewComment">
+          ✍️ Post Comment
+        </button>
       </div>
-      <div style="width:95%; max-width:900px; height:80vh; background:#000; border-radius:10px; overflow:hidden; border:1px solid #333;">
-        <iframe id="gameIframe" src="" style="width:100%; height:100%; border:none;" allowfullscreen></iframe>
+
+      <h3 class="comments-heading">Recent Messages</h3>
+      <div id="commentsList" class="comments-list">
+        <p class="comments-empty">अभी कोई कमेंट नहीं है। पहले व्यक्ति बनें जो अपनी राय लिखे!</p>
       </div>
-    </div>
-    <!-- फ्लिपकार्ट जैसा स्क्रीन पर फिक्स बॉटम बार -->
-<style>
-      html, body {
-    min-height: 100vh !important;
-    display: flex !important;
-    flex-direction: column !important;
-    box-sizing: border-box !important;
-  }
-
-  footer {
-    margin-top: auto !important;
-    width: 100% !important;
-    box-sizing: border-box !important;
-  }
-  /* मोबाइल में स्क्रीन दाईं-बाईं तरफ़ न खिंचे */
-  html, body {
-    overflow-x: hidden !important;
-    max-width: 100vw !important;
-    width: 100% !important;
-  }
-
-  header {
-    width: 100% !important;
-    max-width: 100vw !important;
-    box-sizing: border-box !important;
-    overflow: visible !important;
-  }
-
-  #searchInput {
-    font-size: 16px !important;
-    min-width: 0 !important;
-  }
-
-  /* केवल मोबाइल स्क्रीन के लिए सर्च बॉक्स का सही नाप */
-  @media (max-width: 600px) {
-    header {
-      padding: 12px 12px !important;
-    }
-
-    .search-container.active {
-      position: static !important;
-      width: 175px !important;
-      max-width: 50vw !important;
-      padding: 5px 10px !important;
-      box-sizing: border-box !important;
-      animation: none !important;
-    }
-
-    #searchInput,
-    #searchInput:focus {
-      width: 100% !important;
-      max-width: 100% !important;
-      padding: 4px 6px !important;
-      box-sizing: border-box !important;
-    }
-
-    .search-dropdown {
-      width: 260px !important;
-      max-width: 85vw !important;
-      right: 10px !important;
-      box-sizing: border-box !important;
-    }
-  }
-
-  /* हमेशा स्क्रीन के नीचे चिपका रहेगा */
-  #bottomNav {
-    position: fixed !important;
-    bottom: 0 !important;
-    left: 0 !important;
-    width: 100% !important;
-    height: 56px !important;
-    background: #0f172a !important; /* गहरा बैकग्राउंड */
-    border-top: 1px solid #1e293b !important;
-    display: flex !important;
-    justify-content: space-around !important;
-    align-items: center !important;
-    z-index: 999999 !important; /* सभी कंटेंट के ऊपर रहेगा */
-    box-sizing: border-box !important;
-    padding: 0 4px !important;
-    box-shadow: 0 -4px 15px rgba(0, 0, 0, 0.4) !important;
-  }
-
-  .nav-tab-btn {
-    background: transparent !important;
-    border: none !important;
-    color: #94a3b8 !important;
-    display: flex !important;
-    flex-direction: column !important;
-    align-items: center !important;
-    justify-content: center !important;
-    font-size: 11px !important;
-    font-family: inherit !important;
-    cursor: pointer !important;
-    gap: 3px !important;
-    flex: 1 !important;
-    padding: 5px 0 !important;
-    outline: none !important;
-    -webkit-tap-highlight-color: transparent !important;
-  }
-
-  .nav-tab-btn .tab-icon {
-    font-size: 19px !important;
-    line-height: 1 !important;
-  }
-
-  .nav-tab-btn .tab-label {
-    font-size: 11px !important;
-    font-weight: 500 !important;
-  }
-
-  /* सेलेक्टेड टैब का चमकीला नीला रंग */
-  .nav-tab-btn.active {
-    color: #38bdf8 !important;
-  }
-
-  /* पेज का कंटेंट और फुटर बार के पीछे न दबे */
-  body {
-    padding-bottom: 70px !important;
-  }
-</style>
-    
-<!-- 💬 6 टैब वाला बॉटम नेविगेशन बार -->
-<nav id="bottomNav">
-  <button class="nav-tab-btn active" onclick="switchTab('home')">
-    <span class="tab-icon">🏠</span>
-    <span class="tab-label">Home</span>
-  </button>
-  <button class="nav-tab-btn" onclick="switchTab('movies')">
-    <span class="tab-icon">🎬</span>
-    <span class="tab-label">Movies</span>
-  </button>
-  <button class="nav-tab-btn" onclick="switchTab('books')">
-    <span class="tab-icon">📚</span>
-    <span class="tab-label">Books</span>
-  </button>
-  <button class="nav-tab-btn" onclick="switchTab('games')">
-    <span class="tab-icon">🎮</span>
-    <span class="tab-label">Games</span>
-  </button>
-  <button class="nav-tab-btn" onclick="switchTab('shopping')">
-    <span class="tab-icon">🛍️</span>
-    <span class="tab-label">Shopping</span>
-  </button>
-  <button class="nav-tab-btn" onclick="switchTab('community')">
-    <span class="tab-icon">💬</span>
-    <span class="tab-label">Community</span>
-  </button>
-</nav>
-
-<!-- 💬 Community & Comments Section -->
-<div class="section" id="community-section" style="display: none; padding: 25px 15px; max-width: 650px; margin: 0 auto; box-sizing: border-box;">
-  <h2 class="section-title" style="text-align: center; margin-bottom: 20px;">💬 Community Hub</h2>
-
-  <!-- नया कमेंट फॉर्म -->
-  <div style="background: #131d31; border: 1px solid #1e293b; border-radius: 12px; padding: 16px; margin-bottom: 24px; box-shadow: 0 4px 15px rgba(0,0,0,0.3);">
-    <input type="text" id="commenterName" placeholder="आपका नाम (Your Name)" style="width: 100%; box-sizing: border-box; padding: 10px 12px; background: #0f172a; border: 1px solid #334155; border-radius: 8px; color: #fff; font-size: 14px; margin-bottom: 10px; outline: none;">
-    <textarea id="commentText" rows="3" placeholder="अपनी राय या संदेश लिखें..." style="width: 100%; box-sizing: border-box; padding: 10px 12px; background: #0f172a; border: 1px solid #334155; border-radius: 8px; color: #fff; font-size: 14px; margin-bottom: 12px; outline: none; resize: vertical;"></textarea>
-    <button id="postCommentBtn" onclick="postNewComment()" style="width: 100%; background: #2563eb; color: #fff; border: none; padding: 10px; border-radius: 8px; font-weight: bold; font-size: 14px; cursor: pointer;">
-      ✍️ Post Comment
-    </button>
-  </div>
-
-  <!-- कमेंट्स लिस्ट -->
-  <h3 style="color: #94a3b8; font-size: 16px; margin-bottom: 12px; border-bottom: 1px solid #1e293b; padding-bottom: 8px;">Recent Messages</h3>
-  <div id="commentsList" style="display: flex; flex-direction: column; gap: 12px;">
-    <p style="color: #64748b; font-size: 13px; text-align: center;">अभी कोई कमेंट नहीं है। पहले व्यक्ति बनें जो अपनी राय लिखे!</p>
-  </div>
-</div>
-
+    </section>
+  </main>
 
   <!-- Footer Section -->
-  <footer>
+  <footer class="site-footer">
     <div class="footer-links">
       <a href="mailto:vajranov129@gmail.com">Contact Us</a>
-      <a href="javascript:void(0)" onclick="openLegalModal('terms')">Terms of Use</a>
-<a href="javascript:void(0)" onclick="openLegalModal('privacy')">Privacy Policy</a> 
+      <button type="button" class="footer-link-btn" data-action="openLegalModal" data-arg="terms">Terms of Use</button>
+      <button type="button" class="footer-link-btn" data-action="openLegalModal" data-arg="privacy">Privacy Policy</button>
     </div>
     <p class="footer-copy">© 2026 vajranova. All rights reserved.</p>
   </footer>
-<!-- Legal Notice Modal -->
-<div id="legal-modal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); z-index:1000; align-items:center; justify-content:center;">
-  <div style="background:#181818; color:#fff; padding:25px; border-radius:10px; max-width:600px; width:90%; max-height:80vh; overflow-y:auto; position:relative; box-shadow: 0 5px 15px rgba(0,0,0,0.5);">
-    <button onclick="closeLegalModal()" style="position:absolute; top:15px; right:15px; background:none; border:none; color:#fff; font-size:24px; cursor:pointer;">&times;</button>
-    <h2 id="legal-title" style="margin-top:0; color:#e50914;"></h2>
-    <hr style="border-color:#333; margin-bottom:15px;">
-    <div id="legal-content" style="line-height:1.6; font-size:14px; color:#ccc;"></div>
+
+  <!-- Fixed Bottom Navigation Bar -->
+  <nav id="bottomNav" aria-label="Primary Navigation">
+    <button type="button" class="nav-tab-btn active" data-action="switchTab" data-arg="home">
+      <span class="tab-icon" aria-hidden="true">🏠</span>
+      <span class="tab-label">Home</span>
+    </button>
+    <button type="button" class="nav-tab-btn" data-action="switchTab" data-arg="movies">
+      <span class="tab-icon" aria-hidden="true">🎬</span>
+      <span class="tab-label">Movies</span>
+    </button>
+    <button type="button" class="nav-tab-btn" data-action="switchTab" data-arg="books">
+      <span class="tab-icon" aria-hidden="true">📚</span>
+      <span class="tab-label">Books</span>
+    </button>
+    <button type="button" class="nav-tab-btn" data-action="switchTab" data-arg="games">
+      <span class="tab-icon" aria-hidden="true">🎮</span>
+      <span class="tab-label">Games</span>
+    </button>
+    <button type="button" class="nav-tab-btn" data-action="switchTab" data-arg="shopping">
+      <span class="tab-icon" aria-hidden="true">🛍️</span>
+      <span class="tab-label">Shopping</span>
+    </button>
+    <button type="button" class="nav-tab-btn" data-action="switchTab" data-arg="community">
+      <span class="tab-icon" aria-hidden="true">💬</span>
+      <span class="tab-label">Community</span>
+    </button>
+  </nav>
+
+  <!-- Video Player Modal -->
+  <div id="videoModal" class="modal-overlay modal-video is-hidden" role="dialog" aria-modal="true" aria-label="Video Player">
+    <div class="video-modal-controls">
+      <button type="button" id="cinemaModeBtn" class="btn-cinema-mode" data-action="toggleCinemaMode">💡 Lights Off</button>
+      <button type="button" class="btn-close-video" data-action="closePlayer">✕ Close</button>
+    </div>
+    <div class="video-frame-wrapper">
+      <iframe id="modalIframe" class="video-iframe" title="Video Player" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+    </div>
   </div>
+
+  <!-- Books Full View Modal (2x2 Grid) -->
+  <div id="booksModal" class="modal-overlay modal-books is-hidden" role="dialog" aria-modal="true" aria-label="All Books and PDFs">
+    <div class="books-modal-header">
+      <h2 class="books-modal-title">📚 All Books &amp; PDFs</h2>
+      <button type="button" class="modal-close-icon" data-action="closeBooksModal" aria-label="Close books modal">✕</button>
+    </div>
+    <div id="all-books-grid" class="books-grid"></div>
   </div>
-<!-- Firebase Firestore लाइब्रेरी -->
-<script src="/__/firebase/10.7.1/firebase-app-compat.js"></script>
-<script src="/__/firebase/10.7.1/firebase-firestore-compat.js"></script>
-<script src="/__/firebase/init.js"></script>
 
-    <!-- दोनों स्क्रिप्ट्स अलग-अलग लोड होंगी -->
-   <script type="module" src="script.js"></script>
-    <script src="movies.js"></script>
-    <script src="games.js"></script>
-<script>
-  let deferredPrompt;
-  const installBtn = document.getElementById("pwaInstallBtn");
-if (window.matchMedia('(display-mode: standalone)').matches && installBtn) {
-  installBtn.style.display = "none";
-}
-  window.addEventListener("beforeinstallprompt", (e) => {
-    e.preventDefault();
-    deferredPrompt = e;
-  });
+  <!-- Game Player Modal -->
+  <div id="gameModal" class="modal-overlay modal-game is-hidden" role="dialog" aria-modal="true" aria-label="Game Player">
+    <div class="game-modal-header">
+      <span class="game-modal-title">🎮 Playing Game</span>
+      <button type="button" class="modal-close-icon" data-action="closeGame" aria-label="Close game">&times;</button>
+    </div>
+    <div class="game-frame-wrapper">
+      <iframe id="gameIframe" class="game-iframe" title="Mini Game" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+    </div>
+  </div>
 
-  if (installBtn) {
-    installBtn.addEventListener("click", async () => {
-      if (deferredPrompt) {
-        deferredPrompt.prompt();
-        const { outcome } = await deferredPrompt.userChoice;
-        if (outcome === "accepted") {
-          installBtn.style.display = "none";
-        }
-        deferredPrompt = null;
-      } else {
-        alert("ऐप इंस्टॉल करने के लिए ऊपर 3 डॉट्स (⋮) पर टैप करके 'Install app' चुनें!");
-      }
-    });
-  }
- // कोट्स कभी रिपीट न हों - स्मार्ट ऑटो-रोटेशन सिस्टम
-async function fetchLiveQuote() {
-  const qText = document.getElementById("quoteText");
-  const qAuthor = document.getElementById("quoteAuthor");
-  if (!qText || !qAuthor) return;
+  <!-- Legal Notice Modal -->
+  <div id="legal-modal" class="modal-overlay modal-legal is-hidden" role="dialog" aria-modal="true" aria-labelledby="legal-title">
+    <div class="legal-modal-card">
+      <button type="button" class="legal-close-btn" data-action="closeLegalModal" aria-label="Close legal notice">&times;</button>
+      <h2 id="legal-title" class="legal-title"></h2>
+      <hr class="legal-divider">
+      <div id="legal-content" class="legal-content"></div>
+    </div>
+  </div>
 
-  // 1. लाइव ऑनलाइन API (हज़ारों नए कोट्स - कभी रिपीट नहीं)
-  try {
-    const res = await fetch("https://dummyjson.com/quotes/random?ts=" + Date.now());
-    if (res.ok) {
-      const data = await res.json();
-      if (data && data.quote) {
-        qText.textContent = `“${data.quote}”`;
-        qAuthor.textContent = `— ${data.author}`;
-        return; // सफल होते ही यहाँ से बाहर
-      }
-    }
-  } catch (err) {
-    console.log("English API unreachable, trying local pool...", err);
-  }
+  <!-- Non-blocking Toast Notification -->
+  <div id="appToast" class="app-toast is-hidden" role="status" aria-live="polite"></div>
 
-  // 2. अगर ऑनलाइन API न चले, तो हिंदी फ़ाइल जाँचें
-  try {
-    const hRes = await fetch("hindi_quotes.json?ts=" + Date.now());
-    if (hRes.ok) {
-      const list = await hRes.json();
-      if (Array.isArray(list) && list.length > 0) {
-        displayNonRepeatingQuote(list, qText, qAuthor);
-        return;
-      }
-    }
-  } catch (err) {
-    console.log("hindi_quotes.json not found, using master pool...", err);
-  }
+  <!-- Single Consolidated Firebase SDK (v10.7.1 via Firebase Hosting) -->
+  <script defer src="/__/firebase/10.7.1/firebase-app-compat.js"></script>
+  <script defer src="/__/firebase/10.7.1/firebase-firestore-compat.js"></script>
+  <script defer src="/__/firebase/10.7.1/firebase-analytics-compat.js"></script>
+  <script defer src="/__/firebase/init.js"></script>
 
-  // 3. ऑफ़लाइन मास्टर पूल (बैकअप सूची)
-  const masterPool = [
-    { text: "डर केवल वहीं तक रहता है जब तक आप सच्चाई का सामना नहीं करते।", author: "Franz Kafka" },
-    { text: "उठो, जागो और तब तक मत रुको जब तक लक्ष्य की प्राप्ति न हो जाए।", author: "स्वामी विवेकानंद" },
-    { text: "ज्ञान में किया गया निवेश सबसे अधिक ब्याज देता है।", author: "Benjamin Franklin" },
-    { text: "सफलता पहले से की गई तैयारी पर निर्भर करती है।", author: "कन्फ्यूशियस" },
-    { text: "जीवन साइकिल चलाने जैसा है, संतुलन बनाए रखने के लिए आगे बढ़ते रहना पड़ता है।", author: "Albert Einstein" },
-    { text: "कठिन समय में समझदार व्यक्ति रास्ता खोजता है और कायर बहाना।", author: "चाणक्य" },
-    { text: "महान कार्य करने का एकमात्र तरीका अपने काम से प्यार करना है।", author: "Steve Jobs" },
-    { text: "अगर आप सूर्य की तरह चमकना चाहते हैं, तो पहले सूर्य की तरह तपना सीखें।", author: "डॉ. एपीजे अब्दुल कलाम" },
-    { text: "मन के हारे हार है, मन के जीते जीत।", author: "कबीरदास" },
-    { text: "समय और लहरें किसी का इंतज़ार नहीं करतीं।", author: "अज्ञात" }
-  ];
+  <!-- Application Scripts -->
+  <script defer src="movies.js"></script>
+  <script defer src="games.js"></script>
+  <script type="module" src="script.js"></script>
+  <script type="module" src="js/app-bootstrap.js"></script>
 
-  displayNonRepeatingQuote(masterPool, qText, qAuthor);
-}
-
-// यह फ़ंक्शन सुनिश्चित करता है कि जब तक सारे कोट्स न दिख जाएँ, कोई रिपीट न हो
-function displayNonRepeatingQuote(pool, textEl, authorEl) {
-  let seen = JSON.parse(localStorage.getItem("seen_vajra_quotes") || "[]");
-
-  // अगर सभी कोट्स देखे जा चुके हैं, तो मेमोरी रीसेट कर दें
-  if (seen.length >= pool.length) {
-    seen = [];
-  }
-
-  // केवल वही कोट्स जो अभी तक नहीं दिखे
-  const unseenIndices = pool.map((_, i) => i).filter(i => !seen.includes(i));
-  const chosenIndex = unseenIndices[Math.floor(Math.random() * unseenIndices.length)];
-
-  seen.push(chosenIndex);
-  localStorage.setItem("seen_vajra_quotes", JSON.stringify(seen));
-
-  const item = pool[chosenIndex];
-  textEl.textContent = `“${item.text || item.quote}”`;
-  authorEl.textContent = `— ${item.author}`;
-}
-
-fetchLiveQuote();
-
-</script>
+  <!-- Non-blocking Third-Party Ad Script -->
+  <script async src="https://pl31103516.profitableratecpmnetwork.com/1b/04/d7/1b04d7d5293cd8011450a67bf9a5d086.js"></script>
 </body>
 </html>
