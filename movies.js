@@ -397,7 +397,6 @@
     const existing = document.getElementById("allMoviesModal");
     if (existing) existing.remove();
   }
-
   function buildAllMoviesModal(selectedCategory, filteredMovies) {
     removeAllMoviesModal();
 
@@ -408,15 +407,17 @@
     modal.setAttribute("aria-modal", "true");
     modal.setAttribute("aria-label", "All Movies and Shows");
     modal.style.cssText = `
-      display: none; position: fixed; inset: 0; width: 100vw; height: 100vh;
+      display: none; position: fixed; inset: 0; width: 100%; height: 100%;
       background-color: #0b0c0f; z-index: 1050; overflow-y: auto;
-      padding: 20px 14px; box-sizing: border-box;
+      padding: 0; box-sizing: border-box;
     `;
 
     const header = document.createElement("div");
     header.style.cssText = `
+      position: sticky; top: 0; z-index: 10;
       display: flex; justify-content: space-between; align-items: center;
-      padding-bottom: 16px; margin-bottom: 16px; border-bottom: 1px solid #1f222a;
+      background-color: #0b0c0f; padding: 16px 14px;
+      border-bottom: 1px solid #1f222a;
     `;
 
     const heading = document.createElement("h2");
@@ -438,7 +439,8 @@
 
     const grid = document.createElement("div");
     grid.id = "all-movies-grid";
-    grid.style.cssText = "display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px 12px;";
+    grid.style.cssText =
+      "display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px 12px; padding: 16px 14px 40px;";
 
     const gridFrag = document.createDocumentFragment();
     filteredMovies.forEach((movie) => {
