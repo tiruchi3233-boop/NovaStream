@@ -636,7 +636,7 @@ header,
 .modal-books {
   background: #0b0e14;
   overflow-y: auto;
-  padding: 20px 14px 40px;
+  padding: 0;
 }
 
 .modal-legal {
@@ -692,14 +692,17 @@ header,
   height: 100%;
   border: 0;
 }
-
 .books-modal-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: #0b0e14;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding-bottom: 12px;
+  padding: 16px 14px;
   border-bottom: 1px solid #222;
-  margin-bottom: 18px;
+  margin-bottom: 0;
 }
 
 .books-modal-title {
@@ -715,7 +718,7 @@ header,
   gap: 14px;
   justify-items: center;
   width: 100%;
-  padding-bottom: 40px;
+  padding: 16px 14px 40px;
 }
 
 #all-books-grid .book-card {
